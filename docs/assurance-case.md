@@ -104,16 +104,43 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 ## Secure Design Principles Applied
 
-[//]: # "Maintainers: say how the design applies economy of mechanism, fail-safe defaults, complete mediation, least
-privilege and open design."
-
-Not written yet.
+- **Economy of mechanism:** one component per concern, one OIDC component that makes every CI role, one reusable
+  workflow (`tofu-root.yml`) that plans and applies every CI root, and one `tags` component that renders the shared
+  tags; the CI roots use only OpenTofu, the AWS CLI and GitHub Actions, with no deployment service of their own.
+- **Fail-safe defaults:** `deletion_protection` is `true` unless a root turns it off; encryption is `enforced`, so an
+  unencrypted write fails rather than falls back; the buckets refuse a request without TLS; a warning fails
+  `validate` like an error; the daily drift check fails when `main` and the platform differ; and mail to an unknown
+  address is dropped.
+- **Complete mediation:** every AWS call runs in a session STS issued after checking the token's audience, subject and
+  session name; every apply runs through its environment's branch rule and, for `production`, its reviewer; every
+  state read needs both the S3 permission and the KMS key.
+- **Least privilege:** R3 and R8. Each CI role reaches only its roots' state and its own secrets, the plan role writes
+  nothing but lock files, the Cloudflare tokens are scoped by permission and by zone, and the backup writer can't read
+  what it writes.
+- **Separation of privilege:** planning and applying use different roles, a production apply needs the reviewer's
+  approval as well as the merge, and `live/bootstrap`, which creates every CI role and key, is outside CI and encrypted
+  with a passphrase CI never holds.
+- **Open design:** the code, the workflows, the tests and the decisions are public, and nothing depends on hiding how
+  the platform is built
+  ([ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md));
+  only credentials, state, plans, backups and personal data are kept out of the repository.
 
 ## Common Weaknesses Countered
 
-[//]: # "Maintainers: list the CWE ids the design counters, each with the requirement that counters it."
-
-Not written yet.
+- CWE-798, use of hard-coded credentials: R1 and R2.
+- CWE-522, insufficiently protected credentials: R2's KMS-encrypted SSM parameters and short sessions, and R3's
+  expiring, rotated vendor tokens.
+- CWE-312, cleartext storage of sensitive information: R4.
+- CWE-319, cleartext transmission of sensitive information: R4's TLS-only bucket policy, which the backup bucket has too.
+- CWE-532, insertion of sensitive information into a log file: R1's `sensitive` values, which a rendered plan
+  redacts, and R2's masking of every value a job reads.
+- CWE-250, execution with unnecessary privileges: R3 and R8.
+- CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
+- CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, and the
+  checksum `validate` verifies before it runs terraform-docs.
+- CWE-829, inclusion of functionality from an untrusted control sphere: R5's member rule and immutable tags, and R8.
+- CWE-1395, dependency on a vulnerable third-party component: Dependabot's version and security updates for the
+  actions, the providers and the pre-commit hooks.
 
 ## Evidence
 
