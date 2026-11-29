@@ -32,8 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `ci`: The project template moves from v0.49.0 to v0.61.2. `code-review-auto-merge` picks the merge method from the
   repository's settings and `main`'s ruleset, so it no longer fails here for lack of a merge commit
-  ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)); the `ci` workflow runs again when a pull request's title or description is edited, and the commit attribution check reads
-  both. `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
+  ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)). `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
   it.
 - `ci`: A warning from `tofu init`, `validate` or `test` fails the `validate` check like an error
   (`build/tofu-strict.sh`, tested by `build/tests/tofu-strict.tests.sh`). OpenTofu exits 0 on a warning, so warnings
@@ -51,6 +50,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   to ADR-0058 ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
 - `ci`: `code-review` pins NCode Review v1.7.0, approves a clean pull request through the NCode Review Approver,
   and reviews Dependabot's pull requests and, once ready, a fork's ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `agents`: `.claude/settings.json` takes the template's permissions: Claude Code runs `Bash` and `PowerShell`
+  commands, `git push` included, without a prompt, so the plan workflow runs unattended; its deny rules keep only the Read tool off
+  `.env` files and `secrets/` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
 
 ### Removed
 
