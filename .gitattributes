@@ -16,4 +16,3 @@
 *.snk binary
 
 # Kept from this repository's own .gitattributes when it adopted the project template
-* text=auto eol=lf

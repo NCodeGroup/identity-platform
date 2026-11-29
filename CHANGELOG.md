@@ -18,13 +18,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `validate` installs them.
 - `docs`: `CONTRIBUTING.md`, and the project template's decision records in `docs/decisions/project-template/`, with
   the three this repository overrides (project-template ADR-0013, ADR-0007 and ADR-0010) listed in `AGENTS.md`.
+- `docs`: The contribution policy is `curated`: issues and discussion are welcome, and code is by invitation while
+  the design settles, as `CONTRIBUTING.md`, `README.md` and `AGENTS.md` say. `CODE_OF_CONDUCT.md`, `GOVERNANCE.md`,
+  `ROADMAP.md` and the architecture, assurance-case, best-practices and standard-replies pages under `docs/` come
+  with project-template v0.145.2 ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `ci`: `codeql` runs CodeQL on every pull request in place of CodeQL's default setup, `scorecard` scores the
+  repository with OpenSSF Scorecard, and `tag-release` comes with the template and does nothing while
+  `release: none` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `agents`: `/run-issues-all-in`, `/best-practices`, `/decompose-issue` and `/offer-issues`, and
+  `/address-feedback` and `/run-feedback` as Copilot prompts and skills too ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
 
 ### Changed
 
 - `ci`: The project template moves from v0.49.0 to v0.61.2. `code-review-auto-merge` picks the merge method from the
   repository's settings and `main`'s ruleset, so it no longer fails here for lack of a merge commit
-  ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)); the `ci` workflow runs again when a pull request's title or description is edited, and the commit attribution check reads
-  both. `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
+  ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)). `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
   it.
 - `ci`: A warning from `tofu init`, `validate` or `test` fails the `validate` check like an error
   (`build/tofu-strict.sh`, tested by `build/tests/tofu-strict.tests.sh`). OpenTofu exits 0 on a warning, so warnings
@@ -38,6 +46,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   requests of their own.
 - `agents`: `/ship-plan` files a plan's follow-ups as issues in NCodeGroup/identity (`follow-ups: NCodeGroup/identity`),
   where the platform's pending work is tracked, instead of listing them.
+- `agents`: The project template moves from v0.61.2 to v0.145.2, with its commands, agents and decision records up
+  to ADR-0058 ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `ci`: `code-review` pins NCode Review v1.7.0, approves a clean pull request through the NCode Review Approver,
+  and reviews Dependabot's pull requests and, once ready, a fork's ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `agents`: `.claude/settings.json` takes the template's permissions: Claude Code runs `Bash` and `PowerShell`
+  commands, `git push` included, without a prompt, so the plan workflow runs unattended; its deny rules keep only the Read tool off
+  `.env` files and `secrets/` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+
+### Removed
+
+- `ci`: The `Commit attribution` check and the `commit-msg` hook that stripped agent attribution, as
+  project-template ADR-0018 decides; a clone that installed the hook removes it with
+  `pre-commit uninstall -t commit-msg` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
 
 ### Fixed
 

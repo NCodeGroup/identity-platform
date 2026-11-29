@@ -1,8 +1,15 @@
 # Contributing to identity-platform
 
-Issues and pull requests are welcome. [README.md](README.md) explains the project, and [AGENTS.md](AGENTS.md) holds
-the rules every change follows, for people and coding agents alike. Report a vulnerability privately instead, as
-[SECURITY.md](SECURITY.md) says.
+Issues and discussion are welcome, and code is by invitation while the design settles: we don't assign issues, and a
+pull request from outside the maintainers is merged only when a maintainer asked for it. [README.md](README.md) explains
+the project, and [AGENTS.md](AGENTS.md) holds the rules every change follows, for people and coding agents alike.
+Report a vulnerability privately instead, as [SECURITY.md](SECURITY.md) says. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md); [GOVERNANCE.md](GOVERNANCE.md) says who decides what, and
+[ROADMAP.md](ROADMAP.md) where the project is going. When the maintainers decline an issue, close a pull request or
+answer a request to be assigned an issue, they post the reply [docs/replies.md](docs/replies.md) holds for it. This
+file, [SECURITY.md](SECURITY.md), the Code of Conduct and [GOVERNANCE.md](GOVERNANCE.md) take precedence over the
+defaults in the `.github` repository of the organization that owns this one, which cover the organization's
+repositories that have none of their own.
 
 ## Prerequisites
 
@@ -15,8 +22,9 @@ the rules every change follows, for people and coding agents alike. Report a vul
 ## Set Up
 
 Once in each clone, run `tenv tofu install` and `pre-commit install`. The hooks run gitleaks, `tofu fmt` and
-terraform-docs on every commit, and `.githooks/commit-msg` strips AI attribution from commit messages. Leave
-`core.hooksPath` unset: pre-commit refuses to install while it is set.
+terraform-docs on every commit. Leave `core.hooksPath` unset: pre-commit refuses to install while it is set. A clone
+that installed the hooks before the project template dropped its attribution hook removes the stale one with
+`pre-commit uninstall -t commit-msg`.
 
 ## Build and Test
 
@@ -48,16 +56,12 @@ merge, and [`live/bootstrap`](live/bootstrap) is applied by the owner.
 
 ## Commit Attribution
 
-Commits record the people who wrote them. Never add a `Co-authored-by:` trailer naming an AI agent (Copilot, Claude or
-any other), a `Claude-Session:` trailer or a "Generated with" line; say which tools helped in the pull request
-instead. The `commit-msg` hook strips them, and the `Commit attribution` check fails a pull request with a commit
-authored, committed or co-authored by an AI agent. To fix one, run the command the check prints, then `git push --force-with-lease`:
-`git rebase <base> --exec "git commit --amend --no-edit --reset-author"` re-authors a commit by an AI agent account, and
-`git rebase <base> --exec "git -c core.hooksPath=.githooks commit --amend --no-edit"` runs the `commit-msg` hook on each
-commit message, which strips the attribution lines `--no-edit` alone keeps. The check also reads the pull request's
-title and description, which a squash merge can copy into the default branch: when it finds such a line there, edit the
-pull request.
-[The decision](docs/decisions/project-template/0002-commits-are-attributed-to-people-not-agents.md) says why.
+Commits record the people who wrote them, so avoid AI agent attribution: don't add a `Co-authored-by:` trailer naming
+an AI agent (Copilot, Claude or any other), a `Claude-Session:` trailer or a "Generated with" line; say which tools
+helped in the pull request instead. A squash merge copies the branch commits' trailers, and the pull request's title
+and description, into its one commit on `main`, so keep such lines out of all of them. Nothing checks for them or
+blocks a commit, push or pull request that has them: whoever merges reads the title and description first.
+[The decision](docs/decisions/project-template/0018-agent-attribution-is-avoided-not-enforced.md) says why.
 
 ## Conventions
 

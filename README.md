@@ -10,6 +10,9 @@ encrypted SSM parameters
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md); [CONTRIBUTING.md](CONTRIBUTING.md) says
 how to propose a change.
 
+Issues and discussion are welcome, and code is by invitation while the design settles, as
+[CONTRIBUTING.md](CONTRIBUTING.md) says.
+
 ## Layout
 
 | Path       | Holds                                                                                              |
@@ -98,7 +101,7 @@ Then, in the repository:
 
 ```powershell
 tenv tofu install      # the version in .opentofu-version, signature-verified
-pre-commit install     # gitleaks, tofu fmt, and terraform-docs on every commit; strips agent attribution
+pre-commit install     # gitleaks, tofu fmt, and terraform-docs on every commit
 ```
 
 Check a component or root the way CI does:
