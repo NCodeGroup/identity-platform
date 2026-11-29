@@ -53,6 +53,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `agents`: `.claude/settings.json` takes the template's permissions: Claude Code runs `Bash` and `PowerShell`
   commands, `git push` included, without a prompt, so the plan workflow runs unattended; its deny rules keep only the Read tool off
   `.env` files and `secrets/` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `docs`: `GOVERNANCE.md` names @polewskm as the maintainer and the organization's owner, `ROADMAP.md` sets the
+  platform's direction from its decision records and open issues and lists what they rule out, and
+  `docs/assurance-case.md` states the security requirements, the threat model and its trust boundary, the design
+  principles, the weaknesses countered and the evidence for each
+  ([NCodeGroup/identity#963](https://github.com/NCodeGroup/identity/issues/963)).
 
 ### Removed
 
