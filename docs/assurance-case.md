@@ -144,9 +144,24 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 ## Evidence
 
-[//]: # "Maintainers: add the tests and the coverage the project keeps."
-
-- **Gate:** CI runs the project's commands on every pull request.
+- **Gate:** `validate` (`.github/workflows/validate.yml`), a required check, runs on every pull request: the
+  agent-customization tests, `tofu fmt`, the member rule, `init`, `validate` and `test` of every component and every
+  live root with mocked providers through `build/tofu-strict.sh`, which fails on a warning, and terraform-docs'
+  check that each generated README is current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the
+  decision index and the agent customizations. `deploy` plans each CI root on a pull request that changes `live/` or
+  its workflows, and fails its daily run when `main` and the platform have drifted apart.
+- **Requirements under test:** `modules/aws-github-oidc`'s `trust_is_pinned_to_exact_immutable_subjects`,
+  `sessions_must_name_their_run`, `rejects_wildcard_subjects` and `creates_provider_and_one_role_per_entry`, which
+  checks the one-hour session (R2); `live/bootstrap`'s `ci_roles_are_least_privilege` and
+  `cloudflare_plan_token_is_read_only` (R3); `modules/aws-state-backend`'s `bucket_is_versioned_private_and_tls_only`
+  and `modules/aws-kms-key`'s `key_rotates_and_is_aliased` (R4); `modules/github-repository`'s
+  `environments_deploy_only_from_main` and `release_tags_are_immutable`, and `live/bootstrap`'s
+  `only_production_requires_review`, which checks that the repository has only the `lab` and `production`
+  environments (R5); the `protected_by_default` and `protection_follows_variable` runs and
+  `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode` (R6); `modules/cloudflare-zone`'s
+  `zone_is_signed_and_hardened` and `live/global`'s `every_alias_forwards_to_the_owner` and
+  `unknown_recipients_are_dropped` (R7); and `modules/github-repository`'s `repository_is_hardened` (R8). Each runs
+  in `validate`.
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
   else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
   request that adds a CodeQL alert at warning level or above, or a security alert of any severity
@@ -157,14 +172,21 @@ platform ([SECURITY.md](../SECURITY.md)).
   resolved, and the ruleset refuses force pushes and deletion
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
-  NCode Review reviews each pull request and approves a clean one.
+  NCode Review reviews each pull request and approves a clean one. As of 2026-11-29 the `default-branch` ruleset
+  requires the `validate` and `build-and-test` checks on a branch that is up to date with `main`, a linear history
+  of squash merges and no approving review, and has no bypass actor.
 - **Dependencies:** pinned, and moved by reviewed updates
-  ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait three days for
-  a new version ([ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md)). Dependabot proposes the updates.
+  ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait seven days for
+  a new version (`.github/dependabot.yml`), past the three days
+  [ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md) asks for. Dependabot proposes
+  the updates for the actions, the live roots' providers and the pre-commit hooks, and each live root's
+  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews
 
-[//]: # "Maintainers: record each security review, newest first: its date, who did it, what it covered (the security requirements and the trust boundary above) and what it found. The OpenSSF Best Practices gold level asks for one in the last five years."
+Each security review is recorded here, newest first: its date, who did it, what it covered, the security requirements
+and the trust boundary above, and what it found. The OpenSSF Best Practices gold level asks for one in the last five
+years.
 
-None recorded yet.
+None recorded yet. A first review, of the requirements and the trust boundary above, is pending.
