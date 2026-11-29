@@ -21,17 +21,19 @@ Everyone with write access submits only work they have the right to submit.
 ## Decisions
 
 - Day-to-day decisions are made in issues and pull requests. Anyone can comment; a maintainer decides.
-- A decision someone would otherwise re-argue is recorded as an architecture decision record in
-  [docs/decisions/](docs/decisions/README.md), before or with the pull request that builds it. A change consumers can
-  observe, such as to the public API, behavior or security posture, starts as an issue.
+- A decision someone would otherwise re-argue is recorded as an architecture decision record in the library
+  repository's [`docs/decisions/`](https://github.com/NCodeGroup/identity/tree/main/docs/decisions), before or with
+  the pull request that builds it: this repository records none of its own
+  ([ADR-1502](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)).
+  A change consumers can observe, such as a component's inputs or outputs or a live root's resources, starts as an
+  issue in [NCodeGroup/identity](https://github.com/NCodeGroup/identity/issues).
 - Where maintainers disagree, they discuss it on the issue; with no agreement, the change doesn't happen.
 
 ## Releases
 
-Versions follow Semantic Versioning. Releases are tagged when `AGENTS.md`'s Landing section sets `release: tag`, and published too with
-`tag+release`, as
-[ADR-0016](docs/decisions/project-template/0016-releases-are-tagged-and-published-when-their-pull-request-merges.md)
-records.
+Versions follow Semantic Versioning. `AGENTS.md`'s Landing section sets `release: none`: a maintainer tags the
+components by hand, only after a pull request moves the changelog's unreleased entries into the new version's section,
+as the README's [Releasing](README.md#releasing) section says. A release tag is permanent.
 
 ## Continuity
 
