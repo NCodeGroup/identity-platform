@@ -73,10 +73,11 @@ an issue there.
 **Never add agent attribution to a commit or pull request**: no `Co-authored-by:` trailer naming an agent (`Copilot`,
 `copilot-swe-agent[bot]`, Claude, or any other tooling identity), no `Claude-Session:` trailer, and no "Generated with"
 line. A commit records the **people** who authored it; the repository host reads a co-author trailer as authorship,
-and a squash merge carries the branch commits' trailers onto `main`, where removing them means rewriting published
-history. The project template's [`.githooks/commit-msg`](../../.githooks/commit-msg) strips them through pre-commit's
-`commit-msg` stage as a safety net, and the `ci` workflow's commit-attribution job fails on a commit authored,
-committed, or co-authored by an agent — do not generate the attribution in the first place. See
+and a squash merge carries the branch commits' trailers, and the pull request's title and body, onto `main`, where
+removing them means rewriting published history. Nothing strips or checks for it: the project template avoids agent
+attribution rather than enforcing it
+([project-template ADR-0018](../../docs/decisions/project-template/0018-agent-attribution-is-avoided-not-enforced.md)),
+so do not generate the attribution in the first place, and read a pull request's title and body before it merges. See
 [project-template ADR-0002](../../docs/decisions/project-template/0002-commits-are-attributed-to-people-not-agents.md).
 
 ## Pull requests

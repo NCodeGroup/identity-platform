@@ -5,6 +5,13 @@ Infrastructure as code for the hosted [NCode.Identity](https://github.com/NCodeG
 repository is public on purpose and never holds credentials, state, plans, or backups. The [README](README.md) is the
 full description — layout, components, live roots, environments, conventions, and local setup.
 
+## Outside Contributions
+
+For an agent working for someone without write access to this repository. First read the contribution policy at the
+top of [CONTRIBUTING.md](CONTRIBUTING.md); it is `curated`. Code is by invitation: open no pull request unless a
+maintainer asked for it on its issue, and post no comment that only claims an issue. A person may file an issue in
+their own words.
+
 ## Instructions
 
 Read each file listed here. Claude Code imports each `@` file through [`CLAUDE.md`](CLAUDE.md); GitHub Copilot loads
@@ -22,15 +29,15 @@ this repository's win.
 
 ## Layout
 
-| Path                    | Holds                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `modules/<component>/`  | One concern each, no platform-specific defaults, tested with mocked providers                   |
-| `live/<root>/`          | Roots for the platform's environments; `bootstrap` is applied by hand, `global` by CI           |
-| `.github/workflows/`    | `validate` (required), `deploy` (plan; apply on merge), `ci`, `code-review`, `template-update`  |
-| `.github/instructions/` | Scoped coding conventions, auto-applied by path                                                 |
-| `.claude/`              | Claude Code commands, `plan-executor` agent, and settings; template-owned except settings       |
-| `.template/`            | Project-template scripts such as `Update-Project.ps1` and `Get-PlanState.ps1`; template-owned   |
-| `docs/`                 | `decisions/project-template/`: the project template's decision records; template-owned          |
+| Path                    | Holds                                                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `modules/<component>/`  | One concern each, no platform-specific defaults, tested with mocked providers                                                        |
+| `live/<root>/`          | Roots for the platform's environments; `bootstrap` is applied by hand, `global` by CI                                                |
+| `.github/workflows/`    | `validate` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update` |
+| `.github/instructions/` | Scoped coding conventions, auto-applied by path                                                                                      |
+| `.claude/`              | Claude Code commands, hooks, `plan-executor` agent, and settings; template-owned except settings                                     |
+| `.template/`            | Project-template scripts such as `Update-Project.ps1` and `Get-PlanState.ps1`; template-owned                                        |
+| `docs/`                 | `decisions/project-template/`: the template's decision records, template-owned; architecture, assurance and reply pages              |
 
 ## Rules and conventions
 
@@ -42,8 +49,9 @@ this repository's win.
   [ADR-1502](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)
   decides:
   - project-template ADR-0013: `main` takes only squash merges, with linear history, not merge commits or rebases, so
-    each pull request's title and body become its one commit on `main`; the `Commit attribution` check on the pull
-    request keeps agent trailers out
+    each pull request's title and body become its one commit on `main`; nothing checks that commit for agent
+    attribution (project-template ADR-0018), so the pull-request protocol keeps it out of the title, the body and the
+    branch's commits
     ([Pull requests](.github/instructions/identity-platform.instructions.md#pull-requests)).
   - project-template ADR-0007: pending work is an issue in the library repository, not here, and `/ship-plan` files a
     plan's follow-ups there.
@@ -89,30 +97,66 @@ providers, record lock-file checksums with the `tofu providers lock` command in 
 ## Landing
 
 How `/ship-plan` lands a reviewed plan. `integrate`: `pull-request` pushes the plan's branch and opens a pull request;
-`direct` pushes to the default branch. `release`: `none`; `tag` tags the plan's `Release:` version, or the next free
-one when another plan landed it first; `tag+release` also publishes a release from that version's section of
-`changelog`. `changelog`: the file every plan's last step writes, in the Keep a Changelog format, `CHANGELOG.md` by
-default. `draft`: `no`, the default, which a template update never changes, so a project lands as it did; `yes` opens every pull request as a draft, as `/ship-plan draft` does, and `/run-issues` opens its pull requests as drafts either way. `follow-ups`: `issues`
-files a plan's follow-ups as issues in this repository; `<owner/repo>` files them in that repository; `none` files
-none, and `/ship-plan` lists them for you to record. `follow-up-label`: the label those issues get, `follow-up` by
-default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`; a command, such as
-`./build/dod.ps1 -Fast`, that `/ship-plan` and `/run-issues` run from the repository root before each push, stopping
-when it exits non-zero or changes a file. `protect`: `none`; `hook` makes `.githooks/pre-push` refuse any push to the
-default branch, for a host that can't require pull requests, such as a private repository on GitHub Free.
-`pr-format`: `none`; `<file>#<heading>`, such as `AGENTS.md#Pull requests`, names the section that sets the title and
-description of the pull requests `/ship-plan` opens, which still end with their `Closes` lines. `review-bots`: the
-review bots, by login and separated by commas, whose findings `/run-issues`, `/address-feedback` and `/run-feedback` may fix,
-`ncode-review` by default, or `none`; `/run-issues` acts only on NCode Review's `blocker` and `should-fix` findings,
-and neither ever fixes a bot's finding on CI, the template, agent configuration, the build or the dependencies.
-`max-review-rounds`: `3`; after that many rounds of review feedback on a pull request, `/run-issues` and `/run-feedback` recommend
-the merge, and `/run-issues` leaves the bots' further findings as follow-ups. `prelude`: `none`; one PowerShell command that sets up the
-shell the workflow's commands run in, such as `./build/env.ps1`, a script in the repository, or `nvs use 26`, to put
-a tool installed through a version manager on `PATH`. `/ship-plan` and `/run-issues` run it before the gate, and
-executors and coordinators before each Done-when command, dot-sourced in the same PowerShell; a plan names it under
-Context for the executor, so no step repeats it. When it fails, they stop and show its error. Write it on one line,
-without a leading `. ` or `& ` operator, a `#` comment, or `;`, `|`, `&`, `&&` or `||`; `.template/Get-PlanState.ps1`
-prints any other value as `prelude=invalid`, and `/ship-plan` stops on it. `/run-issues` runs only when the host
-requires pull requests into the default branch, or `protect` is `hook` and the hooks are enabled.
+`direct` pushes to the default branch. `release`: `none`; `tag` tags the plan's `Release:` version, or the next free one
+when another plan landed it first, and a plan has that line only when it changes something a release ships, such as the
+product's code, its package's readme or its build, so one that changes only site pages, CI, decision records, tests or
+repository docs lands with no tag and no release (ADR-0032 in `docs/decisions/project-template/`); when this project's
+releases ship something else, say what under [Rules and conventions](#rules-and-conventions); `tag+release` also
+publishes a release from that version's section of `changelog`. On GitHub, `.github/workflows/tag-release.yml` tags and
+publishes it as the pull request merges, from the `Release:` line `/ship-plan` writes in its description or the
+changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; `/ship-plan` run after the
+merge does only what that workflow didn't. `changelog`: the file every plan's last step writes, in the Keep a Changelog
+format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version tag of 1.0.0
+or later: nothing it released or stored has a reader that must keep working, so every text describes the product as it
+is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place, and a
+breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
+`tracked`, the default when the line is missing, tracks every change from the first release, for a project whose
+releases or stored data already have readers. `draft`: `no`, the default when the line is missing, which a template
+update never changes, so a project lands as it did; `yes` opens every pull request as a draft, as `/ship-plan draft`
+does, and a new project that runs NCode Review starts with it, since it reviews and approves a draft too, so marking it
+ready is the person's review; where NCode Review's approver is set up, which is where
+`.github/workflows/code-review.yml` passes `approve: true` and `approver-private-key` and the repository's `code-review`
+environment holds `NCODE_REVIEW_APPROVER_PRIVATE_KEY`, the NCode Review Approver submits that approval, and it meets the
+ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app approves, which
+counts for Scorecard but meets no required approval, which only someone with write access other than the author can give
+(ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its pull requests as
+drafts either way. `follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>` files
+them in that repository; `none` files none, and `/ship-plan` lists them for you to record. `follow-up-label`: the label
+those issues get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`; a
+command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback` run
+from the repository root before each push, stopping when it exits non-zero or changes a file. `protect`: `none`; `hook`
+makes `.githooks/pre-push` refuse any push to the default branch, for a host that can't require pull requests, such as a
+private repository on GitHub Free. `pr-format`: `none`; `<file>#<heading>`, such as `AGENTS.md#Pull requests`, names the
+section that sets the title and description of the pull requests `/ship-plan` opens, which still end with their `Closes`
+lines. `review-bots`: the review bots, by login and separated by commas, whose findings `/run-issues`,
+`/address-feedback` and `/run-feedback` may fix, `ncode-review` by default, or `none`; `/run-issues` and `/run-feedback`
+judge every one of NCode Review's findings, whatever its severity, and fix each that holds, and a bot's finding alone
+never changes CI, the template, agent configuration, the build or the dependencies: `/address-feedback` and
+`/run-feedback` change them only when you approve it in their start question. `max-review-rounds`: `3`; after that many
+rounds of review feedback on a pull request, `/run-issues` and `/run-feedback` comment no further `/review` after a push
+of fixes, so NCode Review isn't asked to review them again, and still fix and answer every finding; a push that only
+merges the default branch in, such as a renumber or merge step's, counts as no round, and they and `/ship-plan` follow
+it with `/review` whatever the rounds, because the ruleset's approval must be of the last push; they recommend the merge
+once every finding is fixed, declined or answered and the review of the last push they asked for is in. `board`: `none`;
+`<owner>/<number>`, such as `NCodeGroup/7`, names the GitHub Project whose Status columns, Backlog, Ready, In progress,
+In review and Done, show this project's stories, as ADR-0042 in `docs/decisions/project-template/` says:
+`/triage-issues` moves a ready story to Ready, a plan snapshot moves its issues to In progress, `/ship-plan` moves them
+to In review when it opens the pull request, and the board's own workflows move them to Done. The project template's
+`tools/kanban-board.mjs` sets a board up and prints this line. Each move needs the `gh` token's `project` scope, and a
+move that fails is reported and stops nothing. `planning`: `none`; `<owner/repo>`, such as `NCodeGroup/planning`, names
+the organization's private planning repository, which holds the epics that span repositories and the planning that isn't
+public, while this repository's stories are filed here as sub-issues of those epics, as ADR-0057 in
+`docs/decisions/project-template/` says; with `none`, this project's epics stay in this repository. `/decompose-issue
+<owner/repo>#<number>` splits an epic there into stories filed where their files are, and `.template/Get-PlanState.ps1`
+prints a value that is neither `none` nor a plain `<owner/repo>` as `planning=invalid`. `prelude`: `none`; one
+PowerShell command that sets up the shell the workflow's commands run in, such as `./build/env.ps1`, a script in the
+repository, or `nvs use 26`, to put a tool installed through a version manager on `PATH`. `/ship-plan`, `/run-issues`,
+`/address-feedback` and `/run-feedback` run it before the gate, and executors and coordinators before each Done-when
+command, dot-sourced in the same PowerShell; a plan names it under Context for the executor, so no step repeats it. When
+it fails, they stop and show its error. Write it on one line, without a leading `. ` or `& ` operator, a `#` comment, or
+`;`, `|`, `&`, `&&` or `||`; `.template/Get-PlanState.ps1` prints any other value as `prelude=invalid`, and `/ship-plan`
+stops on it. `/run-issues` runs only when the host requires pull requests into the default branch, or `protect` is
+`hook` and the hooks are enabled.
 
 In this repository, `main`'s ruleset requires pull requests, so `protect` stays `none`. `release` stays `none`: a
 release tags components, by hand and only when the user asks, after a pull request moves the entries under
@@ -124,11 +168,15 @@ request's title and description. `follow-ups` names `NCodeGroup/identity`, becau
 library repository, not here. `gate` stays `none`: the `validate` workflow runs the [local checks](#local-checks) on
 every pull request.
 `review-bots` names `ncode-review`, the bot [`code-review`](.github/workflows/code-review.yml) runs, and `prelude`
-stays `none`: the tools are on `PATH` once [Working locally](README.md#working-locally) installs them.
+stays `none`: the tools are on `PATH` once [Working locally](README.md#working-locally) installs them. `pre-release`
+is `tracked`: the components have released versions that the live roots consume. `draft` stays `no`, as it was before
+the template offered `yes`. `board` and `planning` stay `none`: the platform's pending work is issues in the library
+repository, as `follow-ups` says.
 
 - integrate: pull-request
 - release: none
 - changelog: CHANGELOG.md
+- pre-release: tracked
 - draft: no
 - follow-ups: NCodeGroup/identity
 - follow-up-label: follow-up
@@ -137,6 +185,8 @@ stays `none`: the tools are on `PATH` once [Working locally](README.md#working-l
 - pr-format: .github/instructions/identity-platform.instructions.md#Pull requests
 - review-bots: ncode-review
 - max-review-rounds: 3
+- board: none
+- planning: none
 - prelude: none
 
 ## Plan-and-execute workflow
@@ -179,9 +229,9 @@ any step that needs a decision comes back to Opus to be re-planned.
   next project-template update from a trial run on a clone. The commands exist in all three runtimes.
 - **Review feedback and conventions:** `/address-feedback <pull request>` answers every open review thread and
   comment on one pull request and pushes the fixes it judges sound, and `/run-feedback <pull request>` repeats that
-  round every five minutes until the pull request merges or closes (both Claude Code only); `/audit-conventions` sweeps
+  round every five minutes until the pull request merges or closes; `/audit-conventions` sweeps
   the codebase, or the part a request names, against `AGENTS.md`, its instruction files and the decision records,
-  and ranks what doesn't follow them without changing a file (all three runtimes). The weekly `template-update`
+  and ranks what doesn't follow them without changing a file (each in all three runtimes). The weekly `template-update`
   workflow opens a `template-update` issue when a newer project-template version is out; `/plan-issue` plans it.
 - **Work on a branch.** The orchestrator commits a checkpoint per step; the squash merge folds them, and the pull
   request title and body supply the commit on `main`.
@@ -201,7 +251,7 @@ any step that needs a decision comes back to Opus to be re-planned.
 
 ### Local and Copilot customizations
 
-**Both session targets are intentionally supported.** The 24 workflow pairs under
+**Both session targets are intentionally supported.** The 30 workflow pairs under
 [`.github/prompts/`](.github/prompts/) and [`.github/skills/`](.github/skills/) are runtime adapters, not unfinished
 migration work. Local prompts retain their agent/model/tool selections; Copilot skills use the session model.
 Duplicate commands in Local's slash menu and automatic skill selection are accepted behaviors. Skill descriptions
