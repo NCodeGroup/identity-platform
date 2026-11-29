@@ -78,9 +78,29 @@ environments holds at most the plan role's read access, as ADR-1132 accepts.
 
 ## Threat Model
 
-[//]: # "Maintainers: add a table (Threat, In scope, Countered by) and state the trust boundary."
+The trust boundary is the platform's control plane. Inside it are `main` and the workflows it holds, the platform's
+AWS account, its Cloudflare account and the GitHub organization's settings, which the owner administers. What crosses
+it: pull requests, untrusted until they merge; GitHub's OIDC tokens, which AWS STS exchanges for a role's session; the
+vendor tokens a job reads from SSM; and the providers, actions and OpenTofu release CI runs, each pinned. Out of scope:
+a compromise of GitHub, AWS or Cloudflare themselves, or of the owner's accounts, and a maintainer acting against the
+platform ([SECURITY.md](../SECURITY.md)).
 
-Not written yet.
+| Threat | In scope | Countered by |
+| --- | --- | --- |
+| A credential, state, plan or backup is committed or published | Yes | R1, and R4: a plan leaves its job only as the encrypted file |
+| A fork's pull request runs with cloud credentials | Yes | R8: no OIDC token for a fork, and a maintainer approves an outside contributor's runs first; R2: each role trusts exact subjects of this repository alone |
+| A leaked CI credential is reused later | Yes | R2: sessions last one hour; R3: Cloudflare tokens expire and rotate |
+| A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts; R8 pins every action by commit SHA; see [Security Reviews](#security-reviews) |
+| A change reaches production without review | Yes | R5 |
+| State or a plan is read from S3 or the artifact store | Yes | R4: it needs both access to the object and `kms:Decrypt` on the state key |
+| State is lost, corrupted or rolled back | Yes | R4: versioning keeps 90 days of history; R6: the bucket can't be destroyed while protected |
+| Backups are deleted or encrypted for ransom | Yes | R6: Object Lock in compliance mode and a write-only writer |
+| A component changes under a live root, or a provider is swapped | Yes | R5: released, immutable tags and provider checksums |
+| An upstream action, provider or tool is compromised | Partly | R5 and R8: every one is pinned, and Dependabot moves a pin only after a seven-day cooldown in a reviewed pull request; a pinned version that was already malicious isn't caught |
+| The zone is hijacked, a certificate is mis-issued for it, or mail is spoofed from it | Yes | R7 |
+| An apply destroys a stateful resource | Yes | R6's guards make that plan fail, and R5 holds a `production` apply until its reviewer approves the plan |
+| A compromise of the lab reaches production | Yes | R3: the lab's role reaches only the lab's state and secrets |
+| A maintainer merges or applies a harmful change | No | Out of scope: the checks, NCode Review and the `production` approval reduce the chance, and [GOVERNANCE.md](../GOVERNANCE.md) says who does what |
 
 ## Secure Design Principles Applied
 
