@@ -37,16 +37,14 @@ as the README's [Releasing](README.md#releasing) section says. A release tag is 
 
 ## Continuity
 
-The repository, its issues, decision records, build, release automation and documentation are all in the
-GitHub organization that owns it, so anyone given access can carry
-on with no knowledge held elsewhere. The organization's owners can administer every repository it holds, so they can step in
-when the repository's maintainers can't.
+The repository, its issues, decision records, build, release automation and documentation are all in the GitHub
+organization that owns it, so anyone given access can carry on with no knowledge held elsewhere. The organization's
+owners can administer every repository it holds, so they can step in when the repository's maintainers can't.
 
 [//]: # "Maintainers: name the owners, and keep the list current."
 
-Owners today: the repository's owners. Continuity
-needs at least two people who can administer the repository; until there are
-two, it is incomplete, and the OpenSSF Best Practices silver level can't be claimed
+Owners today: the repository's owners. Continuity needs at least two people who can administer the repository; until
+there are two, it is incomplete, and the OpenSSF Best Practices silver level can't be claimed
 ([docs/best-practices-badge.md](docs/best-practices-badge.md)).
 
 ## Changing This Document
