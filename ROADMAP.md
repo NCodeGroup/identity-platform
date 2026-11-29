@@ -46,7 +46,8 @@ The platform's decisions are ADRs in the library repository, and its pending wor
   ([project-template ADR-0020](docs/decisions/project-template/0020-github-projects-are-scored-by-openssf-scorecard.md)).
 - **OpenSSF Best Practices.** Register the project and show its badge
   ([#967](https://github.com/NCodeGroup/identity/issues/967)), and reach the silver level, which needs a second owner
-  for continuity ([GOVERNANCE.md](GOVERNANCE.md#continuity), [docs/best-practices-badge.md](docs/best-practices-badge.md)).
+  for continuity ([GOVERNANCE.md](GOVERNANCE.md#continuity),
+  [docs/best-practices-badge.md](docs/best-practices-badge.md)).
 - **After the first stable release.** Work that starts once NCode.Identity is stable and may run past these twelve
   months: manage the fleet of cells ([#845](https://github.com/NCodeGroup/identity/issues/845)), run a second region
   as a reference deployment ([#837](https://github.com/NCodeGroup/identity/issues/837)), and let a tenant serve its

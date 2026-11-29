@@ -72,7 +72,8 @@ maintainer a change merges on that maintainer's judgment and NCode Review's, not
 `lab` environment has no reviewer. `live/bootstrap` declares the `validate` check alone and no code-scanning rule, so
 its next apply would drop the other two until
 [NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968) lands, and no check scans the OpenTofu
-configuration yet, which ADR-1132 asks for ([NCodeGroup/identity#969](https://github.com/NCodeGroup/identity/issues/969)).
+configuration yet, which ADR-1132 asks for
+([NCodeGroup/identity#969](https://github.com/NCodeGroup/identity/issues/969)).
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
 environments holds at most the plan role's read access, as ADR-1132 accepts.
 
@@ -131,7 +132,8 @@ platform ([SECURITY.md](../SECURITY.md)).
 - CWE-522, insufficiently protected credentials: R2's KMS-encrypted SSM parameters and short sessions, and R3's
   expiring, rotated vendor tokens.
 - CWE-312, cleartext storage of sensitive information: R4.
-- CWE-319, cleartext transmission of sensitive information: R4's TLS-only bucket policy, which the backup bucket has too.
+- CWE-319, cleartext transmission of sensitive information: R4's TLS-only bucket policy, which the backup bucket has
+  too.
 - CWE-532, insertion of sensitive information into a log file: R1's `sensitive` values, which a rendered plan
   redacts, and R2's masking of every value a job reads.
 - CWE-250, execution with unnecessary privileges: R3 and R8.
