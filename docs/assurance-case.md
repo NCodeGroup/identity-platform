@@ -88,7 +88,7 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 | Threat | In scope | Countered by |
 | --- | --- | --- |
-| A credential, state, plan or backup is committed or published | Yes | R1, and R4: a plan leaves its job only as the encrypted file |
+| A credential, state, plan or backup is committed or published | Yes | R1, and R4: the plan file leaves its job only encrypted, and the summary a plan job shows redacts every `sensitive` value |
 | A fork's pull request runs with cloud credentials | Yes | R8: no OIDC token for a fork, and a maintainer approves an outside contributor's runs first; R2: each role trusts exact subjects of this repository alone |
 | A leaked CI credential is reused later | Yes | R2: sessions last one hour; R3: Cloudflare tokens expire and rotate |
 | A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts; R8 pins every action by commit SHA; see [Security Reviews](#security-reviews) |
