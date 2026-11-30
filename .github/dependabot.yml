@@ -45,3 +45,23 @@ updates:
       hooks-security:
         applies-to: security-updates
         patterns: ["*"]
+
+  # The dev container's image, a tag and digest in .devcontainer/Dockerfile (the template's ADR-0062); a new major is a
+  # planned migration.
+  - package-ecosystem: docker
+    directory: /.devcontainer
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # The dev container's Features, each pinned to a version in .devcontainer/devcontainer.json, in one pull request.
+  - package-ecosystem: devcontainers
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
