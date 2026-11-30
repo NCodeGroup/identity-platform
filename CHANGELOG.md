@@ -27,6 +27,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `release: none` ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
 - `agents`: `/run-issues-all-in`, `/best-practices`, `/decompose-issue` and `/offer-issues`, and
   `/address-feedback` and `/run-feedback` as Copilot prompts and skills too ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
+- `ci`: `ci`'s `Markdown checks` job fails on a relative link or heading anchor in a tracked Markdown file that points
+  nowhere; `dependency-review` fails a pull request that adds a dependency with a known vulnerability of moderate
+  severity or above; `merge-gate` checks the merge gate under `merge: auto` and does nothing under this repository's
+  `merge: person`.
+- `docs`: A dev container, `.devcontainer/`, opens the repository with Git and PowerShell 7 in a GitHub Codespace or
+  VS Code's Dev Containers, and Dependabot moves its image and Features. `SECURITY.md` says how to verify a release
+  with `gh release verify`.
 
 ### Changed
 
@@ -58,6 +65,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `docs/assurance-case.md` states the security requirements, the threat model and its trust boundary, the design
   principles, the weaknesses countered and the evidence for each
   ([NCodeGroup/identity#963](https://github.com/NCodeGroup/identity/issues/963)).
+- `agents`: The project template moves from v0.145.2 to v0.153.0, with its commands and decision records up to
+  ADR-0067. The Landing section names `merge: person`, so a person still merges every pull request.
+- `ci`: `codeql` analyzes JavaScript only when a tracked script lies outside a dot-folder, so the template's
+  `.template/check-markdown.mjs` alone adds no analysis that fails
+  ([NCodeGroup/project-template#671](https://github.com/NCodeGroup/project-template/issues/671)).
 
 ### Removed
 
