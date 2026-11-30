@@ -86,3 +86,4 @@ if ($failures -ne 0) {
     exit 1
 }
 Write-Host 'tofu-strict: all tests passed'
+exit 0
