@@ -70,6 +70,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ci`: `codeql` analyzes JavaScript only when a tracked script lies outside a dot-folder, so the template's
   `.template/check-markdown.mjs` alone adds no analysis that fails
   ([NCodeGroup/project-template#671](https://github.com/NCodeGroup/project-template/issues/671)).
+- `ci`: `code-review`'s comments drop the project-template ADR-0009 cooldown exception for the NCode Review v1.7.0
+  pin, which reaches ADR-0009's three days on 2026-11-30T21:24Z
+  ([NCodeGroup/identity#962](https://github.com/NCodeGroup/identity/issues/962)).
 
 ### Removed
 
