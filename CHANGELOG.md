@@ -42,8 +42,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)). `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
   it.
 - `ci`: A warning from `tofu init`, `validate` or `test` fails the `validate` check like an error
-  (`build/tofu-strict.sh`, tested by `build/tests/tofu-strict.tests.sh`). OpenTofu exits 0 on a warning, so warnings
-  passed before.
+  (`build/tofu-strict.ps1`, tested by `build/tests/tofu-strict.tests.ps1`, PowerShell 7 scripts that run alike on Linux,
+  macOS and Windows) ([NCodeGroup/identity#977](https://github.com/NCodeGroup/identity/issues/977)). OpenTofu exits 0 on
+  a warning, so warnings passed before.
 - `bootstrap`: Consumes the components at v0.3.1 and turns on the repository's auto-merge (`allow_auto_merge = true`),
   so a pull request can be set to merge on its own once everything the default branch ruleset requires has passed.
 - `agents`: The plan-and-execute workflow follows project-template v0.61.2. The Landing section adds `review-bots`,
