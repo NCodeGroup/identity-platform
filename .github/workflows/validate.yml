@@ -69,29 +69,40 @@ jobs:
             exit 1
           fi
 
-      # tofu exits 0 on a warning; build/tofu-strict.sh fails on one, so warnings fail validation like errors.
+      # tofu exits 0 on a warning; build/tofu-strict.ps1 fails on one, so warnings fail validation like errors.
       - name: The warning gate fails on a warning
-        run: bash build/tests/tofu-strict.tests.sh
+        shell: pwsh
+        run: ./build/tests/tofu-strict.tests.ps1
 
       - name: Components
+        shell: pwsh
         run: |
-          for dir in modules/*/; do
-            echo "::group::${dir}"
-            bash build/tofu-strict.sh -chdir="$dir" init -backend=false
-            bash build/tofu-strict.sh -chdir="$dir" validate
-            bash build/tofu-strict.sh -chdir="$dir" test
-            echo "::endgroup::"
-          done
+          foreach ($dir in Get-ChildItem -Directory -Path modules) {
+            $path = "modules/$($dir.Name)"
+            "::group::$path"
+            ./build/tofu-strict.ps1 "-chdir=$path" init -backend=false
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            ./build/tofu-strict.ps1 "-chdir=$path" validate
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            ./build/tofu-strict.ps1 "-chdir=$path" test
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            '::endgroup::'
+          }
 
       - name: Live roots
+        shell: pwsh
         run: |
-          for dir in live/*/; do
-            echo "::group::${dir}"
-            bash build/tofu-strict.sh -chdir="$dir" init -backend=false -lockfile=readonly
-            bash build/tofu-strict.sh -chdir="$dir" validate
-            bash build/tofu-strict.sh -chdir="$dir" test
-            echo "::endgroup::"
-          done
+          foreach ($dir in Get-ChildItem -Directory -Path live) {
+            $path = "live/$($dir.Name)"
+            "::group::$path"
+            ./build/tofu-strict.ps1 "-chdir=$path" init -backend=false -lockfile=readonly
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            ./build/tofu-strict.ps1 "-chdir=$path" validate
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            ./build/tofu-strict.ps1 "-chdir=$path" test
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            '::endgroup::'
+          }
 
       - name: Generated docs are current
         run: |
