@@ -13,6 +13,10 @@ repositories that have none of their own.
 
 ## Prerequisites
 
+A GitHub Codespace or a dev container has Git and PowerShell 7, which
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs when it is created, but not the OpenTofu
+tools yet. You need:
+
 - Git, and PowerShell 7 (`pwsh`): every command here runs from the repository root in PowerShell 7.
 - OpenTofu (through `tenv`), `terraform-docs`, `gitleaks` and `pre-commit`, installed as the README's
   [Working locally](README.md#working-locally) section says.

@@ -77,6 +77,10 @@ and staging are tenants on production — those words never name a platform envi
 
 ## Working locally
 
+A GitHub Codespace, or VS Code with the Dev Containers extension, opens the repository in a dev container that
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git and PowerShell 7. It doesn't install
+the tools below yet.
+
 Install the tools — on Windows with winget and [uv](https://docs.astral.sh/uv/):
 
 ```powershell
