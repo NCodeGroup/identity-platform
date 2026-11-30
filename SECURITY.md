@@ -19,3 +19,9 @@ Vulnerabilities in the identity server itself belong to the library repository's
 
 If you believe a credential has been committed or exposed, report it privately as above. It will be revoked and
 rotated first, and investigated second.
+
+## Verify a release
+
+Releases are immutable: once one is published, its tag and files can't change, and GitHub signs an attestation of them.
+`gh release verify <tag> --repo NCodeGroup/identity-platform` checks a release's attestation, and
+`gh release verify-asset <tag> <file> --repo NCodeGroup/identity-platform` checks a file downloaded from it.
