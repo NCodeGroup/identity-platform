@@ -83,6 +83,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ci`: `code-review`'s comments drop the project-template ADR-0009 cooldown exception for the NCode Review v1.7.0
   pin, which reaches ADR-0009's three days on 2026-11-30T21:24Z
   ([NCodeGroup/identity#962](https://github.com/NCodeGroup/identity/issues/962)).
+- `agents`: The project template moves from v0.153.0 to v0.154.1, with project-template ADR-0068: a repository's
+  `.copier-answers.yml`, `AGENTS.md` Landing section and default-branch workflows are its manifest, from which the
+  template's `tools/Set-RepositoryBaseline.ps1 -Repo NCodeGroup/identity-platform` derives the required checks, and
+  `.template/Update-Project.ps1` prints that command after each update. `ci`'s `Markdown checks` job leaves out
+  Markdown files under a `vendor/` folder, and the template's files wrap their comment lines at 120 columns
+  ([#50](https://github.com/NCodeGroup/identity-platform/issues/50)).
 
 ### Removed
 
