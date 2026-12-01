@@ -37,6 +37,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set. Dependabot moves its
   image and Features. `SECURITY.md` says how to verify a release with `gh release verify`
   ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
+- `agents`: `/run-epic #<number>`, in Claude Code, Copilot Chat and Copilot CLI, takes an epic in this repository
+  from open to closed one pass at a time: each run works out each story's stage from GitHub, advances it by at most
+  one action through `/run-issues-all-in`, `/run-feedback`, `/ship-plan` and `/finish-plan`, and edits one status
+  comment on the epic; under `merge: person`, each story stops at the merge recommendation
+  ([NCodeGroup/project-template#657](https://github.com/NCodeGroup/project-template/issues/657)).
 
 ### Changed
 
@@ -98,6 +103,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [#686](https://github.com/NCodeGroup/project-template/issues/686),
   [#688](https://github.com/NCodeGroup/project-template/issues/688),
   [#694](https://github.com/NCodeGroup/project-template/issues/694)).
+- `agents`: The project template moves from v0.154.5 to v0.156.0. `/run-issues`, `/run-issues-all-in` and
+  `/run-feedback` open their merge recommendation with `Autopilot: ready to merge at <head commit>.`, so a later run
+  knows whether a pull request's head was already recommended; `/plan-template-update` judges the open follow-up
+  issues against the update, and the follow-up check of `/ship-plan` and `/run-feedback` looks at every open
+  follow-up when a branch changes the template version, so the update's pull request closes the follow-ups it
+  completes ([NCodeGroup/project-template#657](https://github.com/NCodeGroup/project-template/issues/657),
+  [#698](https://github.com/NCodeGroup/project-template/issues/698)).
 
 ### Removed
 
