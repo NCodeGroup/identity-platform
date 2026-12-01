@@ -89,6 +89,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `.template/Update-Project.ps1` prints that command after each update. `ci`'s `Markdown checks` job leaves out
   Markdown files under a `vendor/` folder, and the template's files wrap their comment lines at 120 columns
   ([#50](https://github.com/NCodeGroup/identity-platform/issues/50)).
+- `agents`: The project template moves from v0.154.1 to v0.154.5. Template updates keep Copier's clone of the
+  template in a folder of their own run, so updates running at once on one PC no longer fail; the trial run of
+  `/plan-template-update` prints the baseline command the update prints; `/run-feedback` and `/run-issues` recommend
+  the merge of a pull request whose first review has no finding; and `.template/Get-PlanState.ps1` reads a pull
+  request that was brought up to date and then merged as landed. `codeql`'s dot-folder filter takes the template's
+  wording ([NCodeGroup/project-template#687](https://github.com/NCodeGroup/project-template/issues/687),
+  [#686](https://github.com/NCodeGroup/project-template/issues/686),
+  [#688](https://github.com/NCodeGroup/project-template/issues/688),
+  [#694](https://github.com/NCodeGroup/project-template/issues/694)).
 
 ### Removed
 
