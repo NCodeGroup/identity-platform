@@ -13,6 +13,15 @@ $buildDirectory = Split-Path -Parent $PSScriptRoot
 $repositoryRoot = Split-Path -Parent $buildDirectory
 . (Join-Path $buildDirectory 'Install-Tools.ps1')
 
+$versions = [ordered]@{
+    OpenTofu      = '1.2.3'
+    TerraformDocs = 'v0.1.0'
+    Gitleaks      = 'v8.0.0'
+    Tenv          = 'v4.0.0'
+    Uv            = '0.1.0'
+    PreCommit     = '4.0.0'
+}
+
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "install-tools-$([guid]::NewGuid().ToString('N'))"
 $failures = 0
 
@@ -61,15 +70,7 @@ function Assert-Throws([scriptblock]$Action, [string]$Contains) {
 }
 
 function Assert-Downloads([string]$Architecture, [object[]]$Expected) {
-    $version = [ordered]@{
-        OpenTofu      = '1.2.3'
-        TerraformDocs = 'v0.1.0'
-        Gitleaks      = 'v8.0.0'
-        Tenv          = 'v4.0.0'
-        Uv            = '0.1.0'
-        PreCommit     = '4.0.0'
-    }
-    $downloads = @(Get-ToolDownload $version $Architecture)
+    $downloads = @(Get-ToolDownload $versions $Architecture)
     Assert-Equal $downloads.Count $Expected.Count 'the number of downloads'
     for ($i = 0; $i -lt $Expected.Count; $i++) {
         $name = $Expected[$i].Name
@@ -124,9 +125,55 @@ repos:
 
     Test-Case "the repository's own version sources resolve" {
         $version = Get-ToolVersion $repositoryRoot
-        Assert-Match $version.OpenTofu '^\d+\.\d+\.\d+$' 'OpenTofu'
-        Assert-Match $version.TerraformDocs '^v\d+\.\d+\.\d+$' 'TerraformDocs'
-        Assert-Match $version.Gitleaks '^v\d+\.\d+\.\d+$' 'Gitleaks'
+        Assert-Match $version.OpenTofu '^[0-9]+\.[0-9]+\.[0-9]+\z' 'OpenTofu'
+        Assert-Match $version.TerraformDocs '^v[0-9]+\.[0-9]+\.[0-9]+\z' 'TerraformDocs'
+        Assert-Match $version.Gitleaks '^v[0-9]+\.[0-9]+\.[0-9]+\z' 'Gitleaks'
+    }
+
+    Test-Case 'versions come from CRLF version files and a CRLF pre-commit config' {
+        $crlfRoot = Join-Path $root 'crlf'
+        Write-Fixture (Join-Path $crlfRoot '.opentofu-version') "1.2.3`r`n"
+        Write-Fixture (Join-Path $crlfRoot '.terraform-docs-version') "v0.1.0`r`n"
+        Write-Fixture (Join-Path $crlfRoot '.pre-commit-config.yaml') ($hooks -replace "`n", "`r`n")
+        $version = Get-ToolVersion $crlfRoot
+        Assert-Equal $version.OpenTofu '1.2.3' 'OpenTofu'
+        Assert-Equal $version.TerraformDocs 'v0.1.0' 'TerraformDocs'
+        Assert-Equal $version.Gitleaks 'v8.0.0' 'Gitleaks'
+    }
+
+    Test-Case 'an empty version file fails naming the file' {
+        $emptyRoot = Join-Path $root 'empty-version'
+        Write-Fixture (Join-Path $emptyRoot '.opentofu-version') ''
+        Write-Fixture (Join-Path $emptyRoot '.terraform-docs-version') "v0.1.0`n"
+        Write-Fixture (Join-Path $emptyRoot '.pre-commit-config.yaml') $hooks
+        Assert-Equal (Get-Item -LiteralPath (Join-Path $emptyRoot '.opentofu-version')).Length 0 'the size of .opentofu-version'
+        $message = $null
+        try {
+            Get-ToolVersion $emptyRoot
+        }
+        catch {
+            $message = $_.Exception.Message
+        }
+        if ($null -eq $message) {
+            throw 'nothing was thrown'
+        }
+        if (-not $message.Contains('.opentofu-version') -or -not $message.Contains('is empty')) {
+            throw "the message '$message' does not name .opentofu-version and say it is empty"
+        }
+    }
+
+    Test-Case ".terraform-docs-version meets .terraform-docs.yml's version floor" {
+        $config = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.terraform-docs.yml')
+        $floorMatch = [regex]::Match($config, '(?m)^version:\s*"?>=\s*([0-9]+\.[0-9]+\.[0-9]+)')
+        if (-not $floorMatch.Success) {
+            throw '.terraform-docs.yml has no version: ">= X.Y.Z, < ..." line'
+        }
+        $floor = [version]$floorMatch.Groups[1].Value
+        $pinned = (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.terraform-docs-version')).Trim()
+        Assert-Match $pinned '^v[0-9]+\.[0-9]+\.[0-9]+\z' '.terraform-docs-version'
+        if ([version]$pinned.TrimStart('v') -lt $floor) {
+            throw ".terraform-docs-version $pinned is below the floor $floor in .terraform-docs.yml"
+        }
     }
 
     Test-Case 'x64 downloads name the x64 assets' {
@@ -188,19 +235,18 @@ repos:
     }
 
     Test-Case 'another architecture fails' {
-        $version = [ordered]@{
-            OpenTofu      = '1.2.3'
-            TerraformDocs = 'v0.1.0'
-            Gitleaks      = 'v8.0.0'
-            Tenv          = 'v4.0.0'
-            Uv            = '0.1.0'
-            PreCommit     = '4.0.0'
-        }
-        Assert-Throws { Get-ToolDownload $version 'X86' } 'X86'
+        Assert-Throws { Get-ToolDownload $versions 'X86' } 'X86'
     }
 
     Test-Case 'the published SHA-256 is read in both checksum formats' {
         $text = ('a' * 64) + '  a.tar.gz' + "`n" + ('B' * 64) + ' *b.tar.gz' + "`n"
+        Assert-Equal (Get-PublishedSha256 $text 'a.tar.gz') ('a' * 64) 'the hash of a.tar.gz'
+        Assert-Equal (Get-PublishedSha256 $text 'b.tar.gz') ('b' * 64) 'the hash of b.tar.gz'
+        Assert-Throws { Get-PublishedSha256 $text 'c.tar.gz' } 'c.tar.gz'
+    }
+
+    Test-Case 'the published SHA-256 is read from CRLF checksum text' {
+        $text = ('a' * 64) + '  a.tar.gz' + "`r`n" + ('B' * 64) + ' *b.tar.gz' + "`r`n"
         Assert-Equal (Get-PublishedSha256 $text 'a.tar.gz') ('a' * 64) 'the hash of a.tar.gz'
         Assert-Equal (Get-PublishedSha256 $text 'b.tar.gz') ('b' * 64) 'the hash of b.tar.gz'
         Assert-Throws { Get-PublishedSha256 $text 'c.tar.gz' } 'c.tar.gz'
@@ -242,6 +288,134 @@ repos:
         $missing = 'fatal: not a git repository (or any of the parent directories): .git'
         Assert-Equal (Test-GitDubiousOwnership $dubious) $true 'the dubious ownership message'
         Assert-Equal (Test-GitDubiousOwnership $missing) $false 'the missing repository message'
+    }
+
+    # The fake git and pre-commit below are functions, which shadow the native commands for Confirm-GitWorkspace and
+    # Install-PreCommitHook. Each case defines them in its own scope and removes them in finally. They record each
+    # call's arguments in $script:calls and set $global:LASTEXITCODE, as a native command does.
+    Test-Case "a readable workspace isn't marked safe" {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add($args -join ' ')
+            $global:LASTEXITCODE = 0
+            Write-Output '/w'
+        }
+        try {
+            Confirm-GitWorkspace '/w'
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+        }
+        Assert-Equal $script:calls.Count 1 'the number of git calls'
+        Assert-Equal $script:calls[0] '-C /w rev-parse --show-toplevel' 'the git call'
+        Assert-Equal @($script:calls | Where-Object { $_ -like 'config --global --add safe.directory*' }).Count 0 'the safe.directory calls'
+    }
+
+    Test-Case 'a workspace git calls dubious is marked safe' {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add($args -join ' ')
+            if ($args -contains 'rev-parse') {
+                Write-Output "fatal: detected dubious ownership in repository at '/w'"
+                $global:LASTEXITCODE = 128
+            }
+            else {
+                $global:LASTEXITCODE = 0
+            }
+        }
+        try {
+            Confirm-GitWorkspace '/w' 6>$null
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+        }
+        $safe = @($script:calls | Where-Object { $_ -like 'config --global --add safe.directory*' })
+        Assert-Equal $safe.Count 1 'the safe.directory calls'
+        Assert-Equal $safe[0] 'config --global --add safe.directory /w' 'the safe.directory call'
+    }
+
+    Test-Case 'another git failure throws' {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add($args -join ' ')
+            Write-Output 'fatal: not a git repository'
+            $global:LASTEXITCODE = 128
+        }
+        try {
+            Assert-Throws { Confirm-GitWorkspace '/w' } 'not a git repository'
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+        }
+        Assert-Equal @($script:calls | Where-Object { $_ -like 'config*' }).Count 0 'the config calls'
+    }
+
+    Test-Case 'a failed safe.directory write throws' {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add($args -join ' ')
+            if ($args -contains 'rev-parse') {
+                Write-Output "fatal: detected dubious ownership in repository at '/w'"
+                $global:LASTEXITCODE = 128
+            }
+            else {
+                $global:LASTEXITCODE = 1
+            }
+        }
+        try {
+            Assert-Throws { Confirm-GitWorkspace '/w' 6>$null } 'safe.directory'
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+        }
+        Assert-Equal @($script:calls | Where-Object { $_ -like 'config --global --add safe.directory*' }).Count 1 'the safe.directory calls'
+    }
+
+    Test-Case 'the hooks are installed when core.hooksPath is unset' {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add("git $($args -join ' ')")
+            $global:LASTEXITCODE = 0
+            Write-Output ''
+        }
+        function pre-commit {
+            $script:calls.Add("pre-commit $($args -join ' ')")
+            $global:LASTEXITCODE = 0
+        }
+        try {
+            Install-PreCommitHook 3>$null
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+            Remove-Item -LiteralPath Function:pre-commit
+        }
+        $installs = @($script:calls | Where-Object { $_ -like 'pre-commit*' })
+        Assert-Equal $installs.Count 1 'the pre-commit calls'
+        Assert-Equal $installs[0] 'pre-commit install' 'the pre-commit call'
+    }
+
+    Test-Case 'the hooks are skipped with a warning when core.hooksPath is set' {
+        $script:calls = [System.Collections.Generic.List[string]]::new()
+        function git {
+            $script:calls.Add("git $($args -join ' ')")
+            $global:LASTEXITCODE = 0
+            Write-Output '.githooks'
+        }
+        function pre-commit {
+            $script:calls.Add("pre-commit $($args -join ' ')")
+            $global:LASTEXITCODE = 0
+        }
+        try {
+            $output = @(Install-PreCommitHook 3>&1)
+        }
+        finally {
+            Remove-Item -LiteralPath Function:git
+            Remove-Item -LiteralPath Function:pre-commit
+        }
+        Assert-Equal @($script:calls | Where-Object { $_ -like 'pre-commit*' }).Count 0 'the pre-commit calls'
+        $warnings = @($output | Where-Object { $_ -is [System.Management.Automation.WarningRecord] })
+        Assert-Equal $warnings.Count 1 'the number of warnings'
+        Assert-Match $warnings[0].Message 'core\.hooksPath is \.githooks' 'the warning'
     }
 }
 finally {
