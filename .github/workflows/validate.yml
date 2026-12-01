@@ -15,7 +15,6 @@ concurrency:
 env:
   TF_IN_AUTOMATION: "1"
   TF_INPUT: "0"
-  TERRAFORM_DOCS_VERSION: v0.24.0
 
 jobs:
   validate:
@@ -31,6 +30,10 @@ jobs:
         shell: pwsh
         run: ./build/tests/agent-customizations.tests.ps1
 
+      - name: Dev container tools tests
+        shell: pwsh
+        run: ./build/tests/install-tools.tests.ps1
+
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version_file: .opentofu-version
@@ -40,6 +43,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          TERRAFORM_DOCS_VERSION="$(tr -d '[:space:]' < .terraform-docs-version)"
           dir="$RUNNER_TEMP/terraform-docs"
           mkdir -p "$dir"
           cd "$dir"

@@ -13,9 +13,13 @@ on:
     branches: [main]
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - .opentofu-version
+      - .terraform-docs-version
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
+      - .opentofu-version
+      - .terraform-docs-version
 
 # Read-only by default, so a job added later can't hold more without saying so.
 permissions:
@@ -34,7 +38,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # The tools AGENTS.md's local checks run, installed as validate.yml installs them; keep the pins in step with it.
+      # The tools AGENTS.md's local checks run, installed as validate.yml installs them, at the versions
+      # .opentofu-version and .terraform-docs-version name.
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version_file: .opentofu-version
@@ -43,9 +48,9 @@ jobs:
       - name: Install terraform-docs
         shell: bash
         env:
-          TERRAFORM_DOCS_VERSION: v0.24.0
           GH_TOKEN: ${{ github.token }}
         run: |
+          TERRAFORM_DOCS_VERSION="$(tr -d '[:space:]' < .terraform-docs-version)"
           dir="$RUNNER_TEMP/terraform-docs"
           mkdir -p "$dir"
           cd "$dir"

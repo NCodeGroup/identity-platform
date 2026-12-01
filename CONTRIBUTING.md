@@ -13,9 +13,10 @@ repositories that have none of their own.
 
 ## Prerequisites
 
-A GitHub Codespace or a dev container has Git and PowerShell 7, which
-[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) installs when it is created, but not the OpenTofu
-tools yet. You need:
+A GitHub Codespace or a dev container has Git, PowerShell 7 and the tools below, which
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) and
+[build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands, the
+hooks unless `core.hooksPath` is set. Elsewhere, you need:
 
 - Git, and PowerShell 7 (`pwsh`): every command here runs from the repository root in PowerShell 7.
 - OpenTofu (through `tenv`), `terraform-docs`, `gitleaks` and `pre-commit`, installed as the README's
@@ -25,17 +26,17 @@ tools yet. You need:
 
 ## Set Up
 
-Once in each clone, run `tenv tofu install` and `pre-commit install`. The hooks run gitleaks, `tofu fmt` and
-terraform-docs on every commit. Leave `core.hooksPath` unset: pre-commit refuses to install while it is set. A clone
-that installed the hooks before the project template dropped its attribution hook removes the stale one with
-`pre-commit uninstall -t commit-msg`.
+Once in each clone, run `tenv tofu install` and `pre-commit install`; the dev container runs the first, and the second
+unless `core.hooksPath` is set. The hooks run gitleaks, `tofu fmt` and terraform-docs on every commit. Leave
+`core.hooksPath` unset: pre-commit refuses to install while it is set. A clone that installed the hooks before the
+project template dropped its attribution hook removes the stale one with `pre-commit uninstall -t commit-msg`.
 
 ## Build and Test
 
-There is no build. Before you push, run the [local checks](AGENTS.md#local-checks) in `AGENTS.md`: the
-agent-customization tests, `tofu fmt -check -recursive`, `init -backend=false`, `validate` and `test` for each
-component and root you changed, and the `terraform-docs --output-check` commands. The `validate` workflow runs the same
-checks on every pull request, and `main` requires it to pass.
+There is no build. Before you push, run the [local checks](AGENTS.md#local-checks) in `AGENTS.md`: the PowerShell tests
+under `build/tests/`, `tofu fmt -check -recursive`, `init -backend=false`, `validate` and `test` for each component and
+root you changed, and the `terraform-docs --output-check` commands. The `validate` workflow runs the same checks on
+every pull request, and `main` requires it to pass.
 
 Never run `tofu plan`, `apply` or anything else that reaches live state: CI plans every pull request and applies after
 merge, and [`live/bootstrap`](live/bootstrap) is applied by the owner.

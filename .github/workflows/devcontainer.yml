@@ -1,0 +1,59 @@
+# Builds the dev container as a Codespace does, running its postCreateCommand, then checks in it that every tool
+# the local checks run is on PATH and that the pre-commit hooks pass, so a change that breaks .devcontainer/ or
+# build/Install-Tools.ps1 fails this check instead of a contributor's Codespace.
+name: devcontainer
+
+on:
+  pull_request:
+    paths:
+      - .devcontainer/**
+      - .github/workflows/devcontainer.yml
+      - .opentofu-version
+      - .pre-commit-config.yaml
+      - .terraform-docs-version
+      - build/Install-Tools.ps1
+  push:
+    branches: [main]
+    paths:
+      - .devcontainer/**
+      - .github/workflows/devcontainer.yml
+      - .opentofu-version
+      - .pre-commit-config.yaml
+      - .terraform-docs-version
+      - build/Install-Tools.ps1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devcontainer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  devcontainer:
+    name: devcontainer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the dev container and check its tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
+        with:
+          push: never
+          env: |
+            GITHUB_TOKEN
+          runCmd: |
+            set -e
+            tenv version
+            tofu version
+            terraform-docs --version
+            gitleaks version
+            pre-commit --version
+            test -f "$(git rev-parse --git-path hooks)/pre-commit"
+            pre-commit run --all-files --show-diff-on-failure

@@ -31,12 +31,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   nowhere; `dependency-review` fails a pull request that adds a dependency with a known vulnerability of moderate
   severity or above; `merge-gate` checks the merge gate under `merge: auto` and does nothing under this repository's
   `merge: person`.
-- `docs`: A dev container, `.devcontainer/`, opens the repository with Git and PowerShell 7 in a GitHub Codespace or
-  VS Code's Dev Containers, and Dependabot moves its image and Features. `SECURITY.md` says how to verify a release
-  with `gh release verify`.
+- `docs`: A dev container, `.devcontainer/`, opens the repository in a GitHub Codespace or VS Code's Dev Containers
+  with Git, PowerShell 7 and the tools the local checks run: `build/Install-Tools.ps1` installs tenv with the
+  OpenTofu version in `.opentofu-version`, terraform-docs, gitleaks and pre-commit, checks each download against the
+  SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set. Dependabot moves its
+  image and Features. `SECURITY.md` says how to verify a release with `gh release verify`
+  ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
 
 ### Changed
 
+- `ci`: `validate`, the Copilot setup steps and the dev container install the terraform-docs version
+  `.terraform-docs-version` names, and `validate` runs the tests of `build/Install-Tools.ps1`;
+  the `devcontainer` workflow builds the dev container on each pull request that changes it and runs the tools and the
+  pre-commit hooks in it ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
 - `ci`: The project template moves from v0.49.0 to v0.61.2. `code-review-auto-merge` picks the merge method from the
   repository's settings and `main`'s ruleset, so it no longer fails here for lack of a merge commit
   ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)). `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with

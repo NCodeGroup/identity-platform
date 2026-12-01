@@ -65,12 +65,13 @@ this repository's win.
 ## Local checks
 
 Install the tools once as described in the README's [Working locally](README.md#working-locally) section (`tenv`,
-`terraform-docs`, `gitleaks`, `pre-commit`). The [`validate`](.github/workflows/validate.yml) workflow runs these on
-every pull request; run the same before opening one:
+`terraform-docs`, `gitleaks`, `pre-commit`); the dev container installs them when it is created. The
+[`validate`](.github/workflows/validate.yml) workflow runs these on every pull request; run the same before opening one:
 
 ```powershell
 pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
+pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
 
 tofu fmt -check -recursive
 
