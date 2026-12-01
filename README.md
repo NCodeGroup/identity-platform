@@ -64,9 +64,10 @@ and staging are tenants on production — those words never name a platform envi
   `managed_by`, `source`, plus the component's `component`, `role`, `data_classification`, and `deletion_protection`.
   Values are static so plans never drift
   ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
-- **Versions.** The OpenTofu version is pinned in `.opentofu-version`. Components declare provider version ranges whose
-  floor is the first release with every resource and attribute they use (check the provider's tagged sources, not
-  just the current docs); each live root pins exact providers in its committed `.terraform.lock.hcl`.
+- **Versions.** The OpenTofu version is pinned in `.opentofu-version` and terraform-docs' in `.terraform-docs-version`;
+  CI and the dev container install those versions. Components declare provider version ranges whose floor is the first
+  release with every resource and attribute they use (check the provider's tagged sources, not just the current docs);
+  each live root pins exact providers in its committed `.terraform.lock.hcl`.
 - **Releases.** The repository releases with one semantic version; release tags are immutable. Live roots consume
   components only by released version — `git::https://github.com/NCodeGroup/identity-platform.git//modules/<name>?ref=vX.Y.Z`
   — and CI rejects local paths there (the member rule,
@@ -78,10 +79,12 @@ and staging are tenants on production — those words never name a platform envi
 ## Working locally
 
 A GitHub Codespace, or VS Code with the Dev Containers extension, opens the repository in a dev container that
-[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git and PowerShell 7. It doesn't install
-the tools below yet.
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git, PowerShell 7 and the tools below:
+[build/Install-Tools.ps1](build/Install-Tools.ps1) installs tenv with the OpenTofu version in `.opentofu-version`,
+terraform-docs, gitleaks and pre-commit when the container is created, checks each download against the SHA-256 its
+release publishes, and runs `pre-commit install`, so the commands below run as they are.
 
-Install the tools — on Windows with winget and [uv](https://docs.astral.sh/uv/):
+Elsewhere, install the tools — on Windows with winget and [uv](https://docs.astral.sh/uv/):
 
 ```powershell
 winget install --exact Tofuutils.Tenv Terraform-docs.Terraform-docs Gitleaks.Gitleaks astral-sh.uv
@@ -101,7 +104,7 @@ so they don't see it until VS Code restarts. Reload it in the current PowerShell
 $env:PATH = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
 ```
 
-Then, in the repository:
+Then, in the repository (the dev container has run both):
 
 ```powershell
 tenv tofu install      # the version in .opentofu-version, signature-verified
@@ -113,6 +116,7 @@ Check a component or root the way CI does:
 ```powershell
 pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
+pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
 
 tofu fmt -check -recursive
 .\build\tofu-strict.ps1 -chdir=modules/tags init -backend=false
