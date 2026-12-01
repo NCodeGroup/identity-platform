@@ -91,8 +91,8 @@ uv tool update-shell                        # puts uv's tool directory on PATH
 
 On macOS: `brew install tenv terraform-docs gitleaks pre-commit`.
 
-PowerShell 7+ (`pwsh`) is also required for the agent-customization checks. The GitHub-hosted Ubuntu runner already
-provides it.
+PowerShell 7+ (`pwsh`) is also required for the agent-customization checks and the warning gate. The GitHub-hosted
+Ubuntu runner already provides it.
 
 The installers change the user `PATH`, which running shells don't see — and VS Code terminals inherit it from VS Code,
 so they don't see it until VS Code restarts. Reload it in the current PowerShell session instead:
@@ -112,16 +112,15 @@ Check a component or root the way CI does:
 
 ```powershell
 pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
-bash build/tests/tofu-strict.tests.sh
+pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
 
 tofu fmt -check -recursive
-bash build/tofu-strict.sh -chdir=modules/tags init -backend=false
-bash build/tofu-strict.sh -chdir=modules/tags validate
-bash build/tofu-strict.sh -chdir=modules/tags test
+.\build\tofu-strict.ps1 -chdir=modules/tags init -backend=false
+.\build\tofu-strict.ps1 -chdir=modules/tags validate
+.\build\tofu-strict.ps1 -chdir=modules/tags test
 ```
 
-`build/tofu-strict.sh` runs tofu and fails on a warning, as `validate` does, because OpenTofu exits 0 on one. On
-Windows it needs Git Bash's `bash`, not WSL's.
+`.\build\tofu-strict.ps1` runs tofu and fails on a warning, as `validate` does, because OpenTofu exits 0 on one.
 
 Regenerate the docs after changing variables or outputs:
 

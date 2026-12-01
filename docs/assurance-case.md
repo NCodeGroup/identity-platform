@@ -148,7 +148,7 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 - **Gate:** `validate` (`.github/workflows/validate.yml`), a required check, runs on every pull request: the
   agent-customization tests, `tofu fmt`, the member rule, `init`, `validate` and `test` of every component and every
-  live root with mocked providers through `build/tofu-strict.sh`, which fails on a warning, and terraform-docs'
+  live root with mocked providers through `build/tofu-strict.ps1`, which fails on a warning, and terraform-docs'
   check that each generated README is current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the
   decision index and the agent customizations. `deploy` plans each CI root on a pull request that changes `live/` or
   its workflows, and fails its daily run when `main` and the platform have drifted apart.
