@@ -12,8 +12,9 @@
     read too; the gitleaks `rev` in `.pre-commit-config.yaml`, which Dependabot moves; and the pins below for tenv,
     uv and pre-commit. Each archive is checked against the SHA-256 its release publishes before it is unpacked; tenv
     checks OpenTofu's signature, and uv the Python it installs. tenv reads OpenTofu's releases through GitHub's API
-    with the GITHUB_TOKEN a Codespace sets, when there is one. Dot-sourced, as `build/tests/install-tools.tests.ps1`
-    does, it only defines its functions.
+    with the GITHUB_TOKEN a Codespace sets, when there is one. When core.hooksPath is set, it warns and leaves the
+    pre-commit hooks uninstalled, since pre-commit refuses to install then. Dot-sourced, as
+    `build/tests/install-tools.tests.ps1` does, it only defines its functions.
 .EXAMPLE
     pwsh -NoProfile -File build/Install-Tools.ps1
 #>
@@ -35,13 +36,13 @@ $PythonVersion = '3.14'
 
 function Get-ToolVersion([string]$Root) {
     $openTofuPath = Join-Path $Root '.opentofu-version'
-    $openTofu = (Get-Content -Raw -LiteralPath $openTofuPath).Trim()
+    $openTofu = "$(Get-Content -Raw -LiteralPath $openTofuPath)".Trim()
     if (-not $openTofu) {
         throw "$openTofuPath is empty"
     }
 
     $terraformDocsPath = Join-Path $Root '.terraform-docs-version'
-    $terraformDocs = (Get-Content -Raw -LiteralPath $terraformDocsPath).Trim()
+    $terraformDocs = "$(Get-Content -Raw -LiteralPath $terraformDocsPath)".Trim()
     if (-not $terraformDocs) {
         throw "$terraformDocsPath is empty"
     }
@@ -135,7 +136,7 @@ function Get-ToolDownload([System.Collections.IDictionary]$Version, [string]$Arc
 
 function Get-PublishedSha256([string]$ChecksumText, [string]$Asset) {
     foreach ($line in ($ChecksumText -split '\r?\n')) {
-        $match = [regex]::Match($line, '^([0-9a-fA-F]{64})\s+\*?(\S+)\s*$')
+        $match = [regex]::Match($line, '^([0-9a-fA-F]{64})\s+\*?(\S+)\s*\z')
         if ($match.Success -and $match.Groups[2].Value -ceq $Asset) {
             return $match.Groups[1].Value.ToLowerInvariant()
         }
@@ -163,8 +164,9 @@ function Invoke-WithRetry([scriptblock]$Action, [int]$Attempts = 3, [int]$DelayS
                 throw
             }
 
-            Write-Warning "Attempt $attempt of $Attempts failed: $($_.Exception.Message); retrying in $DelaySeconds seconds."
-            Start-Sleep -Seconds $DelaySeconds
+            $delay = $DelaySeconds * $attempt
+            Write-Warning "Attempt $attempt of $Attempts failed: $($_.Exception.Message); retrying in $delay seconds."
+            Start-Sleep -Seconds $delay
         }
     }
 }
@@ -194,14 +196,26 @@ function Confirm-GitWorkspace([string]$Root) {
     Write-Host "Marked $Root as a git safe.directory: its files belong to another user, as a bind mount from Docker Desktop shows them."
 }
 
+# Installs the pre-commit hooks, unless core.hooksPath is set: pre-commit refuses to install then, and
+# CONTRIBUTING.md says to leave it unset, so the container is still created and the warning says why.
+function Install-PreCommitHook {
+    $hooksPath = git config --get --default '' core.hooksPath
+    if (-not $hooksPath) {
+        pre-commit install
+    }
+    else {
+        Write-Warning "core.hooksPath is $hooksPath, so the pre-commit hooks aren't installed: pre-commit refuses to install while it is set."
+    }
+}
+
 function Install-ReleaseArchive([pscustomobject]$Download, [string]$BinDirectory, [string]$WorkDirectory) {
     $dir = Join-Path $WorkDirectory $Download.Name
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
     $archive = Join-Path $dir $Download.Asset
     $checksums = Join-Path $dir 'checksums'
-    Invoke-WebRequest -Uri $Download.Url -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 5
-    Invoke-WebRequest -Uri $Download.ChecksumUrl -OutFile $checksums -MaximumRetryCount 3 -RetryIntervalSec 5
+    Invoke-WebRequest -Uri $Download.Url -OutFile $archive -TimeoutSec 300 -MaximumRetryCount 3 -RetryIntervalSec 5
+    Invoke-WebRequest -Uri $Download.ChecksumUrl -OutFile $checksums -TimeoutSec 300 -MaximumRetryCount 3 -RetryIntervalSec 5
 
     $text = Get-Content -Raw -LiteralPath $checksums
     $expected = Get-PublishedSha256 $text $Download.Asset
@@ -241,18 +255,12 @@ function Install-ToolSet([string]$Root, [string]$BinDirectory) {
             Install-ReleaseArchive $download $BinDirectory $work
         }
 
-        Invoke-WithRetry { tenv tofu install $version.OpenTofu }
+        Invoke-WithRetry { timeout 300 tenv tofu install $version.OpenTofu }
         tenv tofu use $version.OpenTofu
-        Invoke-WithRetry { uv tool install "pre-commit==$($version.PreCommit)" --python $PythonVersion }
+        Invoke-WithRetry { timeout 600 uv tool install "pre-commit==$($version.PreCommit)" --python $PythonVersion }
 
         Confirm-GitWorkspace $Root
-        $hooksPath = git config --get --default '' core.hooksPath
-        if (-not $hooksPath) {
-            pre-commit install
-        }
-        else {
-            Write-Warning "core.hooksPath is $hooksPath, so the pre-commit hooks aren't installed: pre-commit refuses to install while it is set."
-        }
+        Install-PreCommitHook
 
         tofu version
         terraform-docs --version

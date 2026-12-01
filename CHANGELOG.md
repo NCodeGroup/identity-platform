@@ -34,8 +34,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `docs`: A dev container, `.devcontainer/`, opens the repository in a GitHub Codespace or VS Code's Dev Containers
   with Git, PowerShell 7 and the tools the local checks run: `build/Install-Tools.ps1` installs tenv with the
   OpenTofu version in `.opentofu-version`, terraform-docs, gitleaks and pre-commit, checks each download against the
-  SHA-256 its release publishes, and runs `pre-commit install`. Dependabot moves its image and Features.
-  `SECURITY.md` says how to verify a release with `gh release verify`
+  SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set. Dependabot moves its
+  image and Features. `SECURITY.md` says how to verify a release with `gh release verify`
   ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
 
 ### Changed

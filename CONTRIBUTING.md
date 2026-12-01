@@ -15,8 +15,8 @@ repositories that have none of their own.
 
 A GitHub Codespace or a dev container has Git, PowerShell 7 and the tools below, which
 [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) and
-[build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands.
-Elsewhere, you need:
+[build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands, the
+hooks unless `core.hooksPath` is set. Elsewhere, you need:
 
 - Git, and PowerShell 7 (`pwsh`): every command here runs from the repository root in PowerShell 7.
 - OpenTofu (through `tenv`), `terraform-docs`, `gitleaks` and `pre-commit`, installed as the README's
@@ -26,10 +26,10 @@ Elsewhere, you need:
 
 ## Set Up
 
-Once in each clone, run `tenv tofu install` and `pre-commit install`; the dev container runs both. The hooks run
-gitleaks, `tofu fmt` and terraform-docs on every commit. Leave `core.hooksPath` unset: pre-commit refuses to install
-while it is set. A clone that installed the hooks before the project template dropped its attribution hook removes the
-stale one with `pre-commit uninstall -t commit-msg`.
+Once in each clone, run `tenv tofu install` and `pre-commit install`; the dev container runs the first, and the second
+unless `core.hooksPath` is set. The hooks run gitleaks, `tofu fmt` and terraform-docs on every commit. Leave
+`core.hooksPath` unset: pre-commit refuses to install while it is set. A clone that installed the hooks before the
+project template dropped its attribution hook removes the stale one with `pre-commit uninstall -t commit-msg`.
 
 ## Build and Test
 
