@@ -150,4 +150,73 @@ function Assert-FileSha256([string]$Path, [string]$Expected) {
     }
 }
 
+function Install-ReleaseArchive([pscustomobject]$Download, [string]$BinDirectory, [string]$WorkDirectory) {
+    $dir = Join-Path $WorkDirectory $Download.Name
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+
+    $archive = Join-Path $dir $Download.Asset
+    $checksums = Join-Path $dir 'checksums'
+    Invoke-WebRequest -Uri $Download.Url -OutFile $archive -MaximumRetryCount 3 -RetryIntervalSec 5
+    Invoke-WebRequest -Uri $Download.ChecksumUrl -OutFile $checksums -MaximumRetryCount 3 -RetryIntervalSec 5
+
+    $text = Get-Content -Raw -LiteralPath $checksums
+    $expected = Get-PublishedSha256 $text $Download.Asset
+    Assert-FileSha256 $archive $expected
+
+    tar -xzf $archive -C $dir
+    foreach ($file in $Download.Files) {
+        $target = Join-Path $BinDirectory (Split-Path -Leaf $file)
+        Copy-Item -LiteralPath (Join-Path $dir $file) -Destination $target -Force
+        chmod 755 $target
+    }
+
+    Write-Host "Installed $($Download.Name) $($Download.Version)"
+}
+
+function Install-ToolSet([string]$Root, [string]$BinDirectory) {
+    if (-not $IsLinux) {
+        throw 'build/Install-Tools.ps1 installs the dev container''s Linux tools; elsewhere, install them as README.md''s Working locally section says.'
+    }
+
+    $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+    $version = Get-ToolVersion $Root
+    New-Item -ItemType Directory -Force -Path $BinDirectory | Out-Null
+    $work = Join-Path ([System.IO.Path]::GetTempPath()) "install-tools-$([guid]::NewGuid().ToString('N'))"
+
+    $env:PATH = $BinDirectory + [System.IO.Path]::PathSeparator + $env:PATH
+    $env:UV_TOOL_BIN_DIR = $BinDirectory
+
+    Push-Location -LiteralPath $Root
+    try {
+        foreach ($download in (Get-ToolDownload $version $architecture)) {
+            Install-ReleaseArchive $download $BinDirectory $work
+        }
+
+        tenv tofu install $version.OpenTofu
+        tenv tofu use $version.OpenTofu
+        uv tool install "pre-commit==$($version.PreCommit)" --python $PythonVersion
+
+        $hooksPath = git config --get --default '' core.hooksPath
+        if (-not $hooksPath) {
+            pre-commit install
+        }
+        else {
+            Write-Warning "core.hooksPath is $hooksPath, so the pre-commit hooks aren't installed: pre-commit refuses to install while it is set."
+        }
+
+        tofu version
+        terraform-docs --version
+        gitleaks version
+        pre-commit --version
+    }
+    finally {
+        Pop-Location
+        if (Test-Path -LiteralPath $work) {
+            Remove-Item -LiteralPath $work -Recurse -Force
+        }
+    }
+}
+
 if ($MyInvocation.InvocationName -eq '.') { return }
+
+Install-ToolSet -Root (Split-Path -Parent $PSScriptRoot) -BinDirectory $BinDirectory
