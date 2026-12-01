@@ -150,6 +150,49 @@ function Assert-FileSha256([string]$Path, [string]$Expected) {
     }
 }
 
+# Runs an action, trying again after a transient failure such as a download that didn't finish.
+function Invoke-WithRetry([scriptblock]$Action, [int]$Attempts = 3, [int]$DelaySeconds = 5) {
+    for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
+        try {
+            & $Action
+            return
+        }
+        catch {
+            if ($attempt -ge $Attempts) {
+                throw
+            }
+
+            Write-Warning "Attempt $attempt of $Attempts failed: $($_.Exception.Message); retrying in $DelaySeconds seconds."
+            Start-Sleep -Seconds $DelaySeconds
+        }
+    }
+}
+
+# Tells whether a git error message is the ownership check refusing a repository another user owns.
+function Test-GitDubiousOwnership([string]$Message) {
+    return $Message -match 'detected dubious ownership'
+}
+
+# Makes git read the workspace: a bind mount can show its files as another user's, which git refuses to read.
+function Confirm-GitWorkspace([string]$Root) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $output = git -C $Root rev-parse --show-toplevel 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0) {
+        return
+    }
+
+    if (-not (Test-GitDubiousOwnership $output)) {
+        throw "git can't read the repository at ${Root}: $output"
+    }
+
+    git config --global --add safe.directory $Root
+    if ($LASTEXITCODE -ne 0) {
+        throw "git config --global --add safe.directory $Root failed"
+    }
+
+    Write-Host "Marked $Root as a git safe.directory: its files belong to another user, as a bind mount from Docker Desktop shows them."
+}
+
 function Install-ReleaseArchive([pscustomobject]$Download, [string]$BinDirectory, [string]$WorkDirectory) {
     $dir = Join-Path $WorkDirectory $Download.Name
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -192,10 +235,11 @@ function Install-ToolSet([string]$Root, [string]$BinDirectory) {
             Install-ReleaseArchive $download $BinDirectory $work
         }
 
-        tenv tofu install $version.OpenTofu
+        Invoke-WithRetry { tenv tofu install $version.OpenTofu }
         tenv tofu use $version.OpenTofu
-        uv tool install "pre-commit==$($version.PreCommit)" --python $PythonVersion
+        Invoke-WithRetry { uv tool install "pre-commit==$($version.PreCommit)" --python $PythonVersion }
 
+        Confirm-GitWorkspace $Root
         $hooksPath = git config --get --default '' core.hooksPath
         if (-not $hooksPath) {
             pre-commit install

@@ -214,6 +214,35 @@ repos:
         Assert-FileSha256 $file $expected.ToUpperInvariant()
         Assert-Throws { Assert-FileSha256 $file ('0' * 64) } 'SHA-256'
     }
+
+    Test-Case 'a retried action that succeeds on its third attempt passes' {
+        $script:attempts = 0
+        Invoke-WithRetry -DelaySeconds 0 -Action {
+            $script:attempts++
+            if ($script:attempts -lt 3) {
+                throw "attempt $script:attempts failed"
+            }
+        } 3>$null
+        Assert-Equal $script:attempts 3 'the number of attempts'
+    }
+
+    Test-Case 'an action that fails every attempt throws after the last one' {
+        $script:attempts = 0
+        Assert-Throws {
+            Invoke-WithRetry -Attempts 3 -DelaySeconds 0 -Action {
+                $script:attempts++
+                throw "attempt $script:attempts failed"
+            } 3>$null
+        } 'attempt 3 failed'
+        Assert-Equal $script:attempts 3 'the number of attempts'
+    }
+
+    Test-Case "git's dubious ownership message is recognized" {
+        $dubious = "fatal: detected dubious ownership in repository at '/workspaces/x'"
+        $missing = 'fatal: not a git repository (or any of the parent directories): .git'
+        Assert-Equal (Test-GitDubiousOwnership $dubious) $true 'the dubious ownership message'
+        Assert-Equal (Test-GitDubiousOwnership $missing) $false 'the missing repository message'
+    }
 }
 finally {
     if (Test-Path -LiteralPath $root) {
