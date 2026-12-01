@@ -138,8 +138,9 @@ platform ([SECURITY.md](../SECURITY.md)).
   redacts, and R2's masking of every value a job reads.
 - CWE-250, execution with unnecessary privileges: R3 and R8.
 - CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
-- CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, and the
-  checksum `validate` verifies before it runs terraform-docs.
+- CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, the
+  checksum `validate` verifies before it runs terraform-docs, and the checksums `build/Install-Tools.ps1` verifies
+  before it installs the dev container's tools.
 - CWE-829, inclusion of functionality from an untrusted control sphere: R5's member rule and immutable tags, and R8.
 - CWE-1395, dependency on a vulnerable third-party component: Dependabot's version and security updates for the
   actions, the providers and the pre-commit hooks.
@@ -147,11 +148,12 @@ platform ([SECURITY.md](../SECURITY.md)).
 ## Evidence
 
 - **Gate:** `validate` (`.github/workflows/validate.yml`), a required check, runs on every pull request: the
-  agent-customization tests, `tofu fmt`, the member rule, `init`, `validate` and `test` of every component and every
-  live root with mocked providers through `build/tofu-strict.ps1`, which fails on a warning, and terraform-docs'
-  check that each generated README is current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the
-  decision index and the agent customizations. `deploy` plans each CI root on a pull request that changes `live/` or
-  its workflows, and fails its daily run when `main` and the platform have drifted apart.
+  agent-customization tests, the tests of `build/Install-Tools.ps1`, `tofu fmt`, the member rule, `init`, `validate`
+  and `test` of every component and every live root with mocked providers through `build/tofu-strict.ps1`, which fails
+  on a warning, and terraform-docs' check that each generated README is current. `build-and-test`
+  (`.github/workflows/ci.yml`), also required, checks the decision index and the agent customizations. `deploy` plans
+  each CI root on a pull request that changes `live/` or its workflows, and fails its daily run when `main` and the
+  platform have drifted apart.
 - **Requirements under test:** `modules/aws-github-oidc`'s `trust_is_pinned_to_exact_immutable_subjects`,
   `sessions_must_name_their_run`, `rejects_wildcard_subjects` and `creates_provider_and_one_role_per_entry`, which
   checks the one-hour session (R2); `live/bootstrap`'s `ci_roles_are_least_privilege` and
