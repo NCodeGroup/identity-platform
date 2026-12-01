@@ -146,7 +146,7 @@ repos:
         Write-Fixture (Join-Path $emptyRoot '.opentofu-version') ''
         Write-Fixture (Join-Path $emptyRoot '.terraform-docs-version') "v0.1.0`n"
         Write-Fixture (Join-Path $emptyRoot '.pre-commit-config.yaml') $hooks
-        Assert-Equal (Get-Item -LiteralPath (Join-Path $emptyRoot '.opentofu-version')).Length 0 'the size of .opentofu-version'
+        Assert-Equal (Get-Item -Force -LiteralPath (Join-Path $emptyRoot '.opentofu-version')).Length 0 'the size of .opentofu-version'
         $message = $null
         try {
             Get-ToolVersion $emptyRoot
