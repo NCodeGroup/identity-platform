@@ -11,7 +11,8 @@
     one source: `.opentofu-version`; `.terraform-docs-version`, which `validate.yml` and `copilot-setup-steps.yml`
     read too; the gitleaks `rev` in `.pre-commit-config.yaml`, which Dependabot moves; and the pins below for tenv,
     uv and pre-commit. Each archive is checked against the SHA-256 its release publishes before it is unpacked; tenv
-    checks OpenTofu's signature, and uv the Python it installs. Dot-sourced, as `build/tests/install-tools.tests.ps1`
+    checks OpenTofu's signature, and uv the Python it installs. tenv reads OpenTofu's releases through GitHub's API
+    with the GITHUB_TOKEN a Codespace sets, when there is one. Dot-sourced, as `build/tests/install-tools.tests.ps1`
     does, it only defines its functions.
 .EXAMPLE
     pwsh -NoProfile -File build/Install-Tools.ps1
@@ -228,6 +229,11 @@ function Install-ToolSet([string]$Root, [string]$BinDirectory) {
 
     $env:PATH = $BinDirectory + [System.IO.Path]::PathSeparator + $env:PATH
     $env:UV_TOOL_BIN_DIR = $BinDirectory
+    # tenv reads OpenTofu's releases from api.github.com, which rate-limits a caller without a token; a Codespace and
+    # the devcontainer workflow set GITHUB_TOKEN.
+    if (-not $env:TENV_GITHUB_TOKEN -and $env:GITHUB_TOKEN) {
+        $env:TENV_GITHUB_TOKEN = $env:GITHUB_TOKEN
+    }
 
     Push-Location -LiteralPath $Root
     try {

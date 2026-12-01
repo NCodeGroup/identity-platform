@@ -41,9 +41,13 @@ jobs:
           persist-credentials: false
 
       - name: Build the dev container and check its tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3.1900000450
         with:
           push: never
+          env: |
+            GITHUB_TOKEN
           runCmd: |
             set -e
             tenv version
