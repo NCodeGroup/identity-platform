@@ -262,7 +262,7 @@ any step that needs a decision comes back to Opus to be re-planned.
 
 ### Local and Copilot customizations
 
-**Both session targets are intentionally supported.** The 30 workflow pairs under
+**Both session targets are intentionally supported.** The 31 workflow pairs under
 [`.github/prompts/`](.github/prompts/) and [`.github/skills/`](.github/skills/) are runtime adapters, not unfinished
 migration work. Local prompts retain their agent/model/tool selections; Copilot skills use the session model.
 Duplicate commands in Local's slash menu and automatic skill selection are accepted behaviors. Skill descriptions
