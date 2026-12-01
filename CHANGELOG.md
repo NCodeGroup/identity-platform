@@ -110,6 +110,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   follow-up when a branch changes the template version, so the update's pull request closes the follow-ups it
   completes ([NCodeGroup/project-template#657](https://github.com/NCodeGroup/project-template/issues/657),
   [#698](https://github.com/NCodeGroup/project-template/issues/698)).
+- `agents`: The project template moves from v0.156.0 to v0.158.0. Stop the Line, in `/run-issues`, `/run-issues-all-in`,
+  `/run-feedback` and `/run-epic`, leaves Dependabot's update jobs out of the runs on the default branch's newest
+  commit, so a failed one no longer holds back a merge recommendation (project-template ADR-0069);
+  `/plan-template-update` takes the hunk an open follow-up asks for in a project-owned file that an earlier update
+  deferred; `/run-epic` also runs an epic in another repository, such as NCodeGroup/identity, across the repositories
+  its Repositories callout names, and holds a story until its blocker's release is published (ADR-0070 and ADR-0072);
+  and `tag-release` and the Landing section in `AGENTS.md` name the template's new `publish-image` workflow, which
+  publishes a project's container images, while this repository builds none (ADR-0071)
+  ([NCodeGroup/project-template#702](https://github.com/NCodeGroup/project-template/issues/702),
+  [#701](https://github.com/NCodeGroup/project-template/issues/701),
+  [#658](https://github.com/NCodeGroup/project-template/issues/658),
+  [#705](https://github.com/NCodeGroup/project-template/issues/705),
+  [#706](https://github.com/NCodeGroup/project-template/issues/706)).
 
 ### Removed
 

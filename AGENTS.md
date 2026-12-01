@@ -104,12 +104,14 @@ repository docs lands with no tag and no release (ADR-0032 in `docs/decisions/pr
 releases ship something else, say what under [Rules and conventions](#rules-and-conventions); `tag+release` also
 publishes a release from that version's section of `changelog`. On GitHub, `.github/workflows/tag-release.yml` tags and
 publishes it as the pull request merges, from the `Release:` line `/ship-plan` writes in its description or the
-changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; `/ship-plan` run after the
-merge does only what that workflow didn't. `changelog`: the file every plan's last step writes, in the Keep a Changelog
-format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version tag of 1.0.0
-or later: nothing it released or stored has a reader that must keep working, so every text describes the product as it
-is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place, and a
-breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
+changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; where the project builds a
+container image, it also starts `.github/workflows/publish-image.yml`, which pushes each container image to the GitHub
+container registry and records them on the release (ADR-0071 in `docs/decisions/project-template/`); `/ship-plan` run
+after the merge does only what that workflow didn't. `changelog`: the file every plan's last step writes, in the Keep a
+Changelog format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version
+tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text describes the
+product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place,
+and a breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
 `tracked`, the default when the line is missing, tracks every change from the first release, for a project whose
 releases or stored data already have readers. `draft`: `no`, the default when the line is missing, which a template
 update never changes, so a project lands as it did; `yes` opens every pull request as a draft, as `/ship-plan draft`
@@ -129,16 +131,15 @@ until the default branch is green again (ADR-0064, ADR-0065 and ADR-0067 in `doc
 `.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and `merge=unenforceable` where GitHub refuses
 the rulesets the repository's merge gate needs, as for a private repository on GitHub Free, and the commands land both
 as `person` does. Under every value, they recommend no merge while an Actions run on the default branch's newest commit
-has failed (ADR-0067).
-`follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>` files
-them in that repository; `none` files none, and `/ship-plan` lists them for you to record. `follow-up-label`: the label
-those issues get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`; a
-command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback` run
-from the repository root before each push, stopping when it exits non-zero or changes a file. `protect`: `none`; `hook`
-makes `.githooks/pre-push` refuse any push to the default branch, for a host that can't require pull requests, such as a
-private repository on GitHub Free. `pr-format`: `none`; `<file>#<heading>`, such as `AGENTS.md#Pull requests`, names the
-section that sets the title and description of the pull requests `/ship-plan` opens, which still end with their `Closes`
-lines. `review-bots`: the review bots, by login and separated by commas, whose findings `/run-issues`,
+has failed (ADR-0067). `follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>`
+files them in that repository; `none` files none, and `/ship-plan` lists them for you to record. `follow-up-label`: the
+label those issues get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`;
+a command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback`
+run from the repository root before each push, stopping when it exits non-zero or changes a file. `protect`: `none`;
+`hook` makes `.githooks/pre-push` refuse any push to the default branch, for a host that can't require pull requests,
+such as a private repository on GitHub Free. `pr-format`: `none`; `<file>#<heading>`, such as `AGENTS.md#Pull requests`,
+names the section that sets the title and description of the pull requests `/ship-plan` opens, which still end with
+their `Closes` lines. `review-bots`: the review bots, by login and separated by commas, whose findings `/run-issues`,
 `/address-feedback` and `/run-feedback` may fix, `ncode-review` by default, or `none`; `/run-issues` and `/run-feedback`
 judge every one of NCode Review's findings, whatever its severity, and fix each that holds, and a bot's finding alone
 never changes CI, the template, agent configuration, the build or the dependencies: `/address-feedback` and
