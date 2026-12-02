@@ -123,6 +123,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [#658](https://github.com/NCodeGroup/project-template/issues/658),
   [#705](https://github.com/NCodeGroup/project-template/issues/705),
   [#706](https://github.com/NCodeGroup/project-template/issues/706)).
+- `agents`: The project template moves from v0.158.0 to v0.162.0. A dependent issue that `/decompose-issue`,
+  `/plan-issue`, `/ship-plan` or `/plan-template-update` files starts once its blocker's release is published and
+  takes that release in a step of its own (project-template ADR-0070); Stop the Line treats a `push` workflow that
+  never ran on a merge commit within two hours as a failed run (ADR-0080); ADR-0078 and ADR-0079 record how
+  `/run-epic` works; `code-review-auto-merge` turns on auto-merge for an NCode Review pin bump only where `main`'s
+  rules require a status check; `tag-release` reads the repository's visibility through the REST API and also runs
+  every hour, and still does nothing under this repository's `release: none`; and the template's container image and
+  Helm chart records, ADR-0073 to ADR-0076, arrive while this repository builds neither. `codeql`'s comment names
+  `tag-release`'s policy job as the fourth copy of its visibility step
+  ([NCodeGroup/project-template#739](https://github.com/NCodeGroup/project-template/issues/739),
+  [#737](https://github.com/NCodeGroup/project-template/issues/737),
+  [#732](https://github.com/NCodeGroup/project-template/issues/732),
+  [#734](https://github.com/NCodeGroup/project-template/issues/734),
+  [#710](https://github.com/NCodeGroup/project-template/issues/710),
+  [#731](https://github.com/NCodeGroup/project-template/issues/731)).
 
 ### Removed
 
