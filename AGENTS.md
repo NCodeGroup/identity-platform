@@ -135,42 +135,41 @@ on GitHub Free, and the commands land both as `person` does. Under every value, 
 run on the default branch's newest commit has failed, or a workflow whose `push` trigger takes that commit has no run on
 it two hours after it landed (ADR-0067 and ADR-0080). `follow-ups`: `issues` files a plan's follow-ups as issues in this
 repository; `<owner/repo>` files them in that repository; `none` files none, and `/ship-plan` lists them for you to
-record. `follow-up-label`: the
-label those issues get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`;
-a command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback`
-run from the repository root before each push, stopping when it exits non-zero or changes a file. `protect`: `none`;
-`hook` makes `.githooks/pre-push` refuse any push to the default branch, for a host that can't require pull requests,
-such as a private repository on GitHub Free. `pr-format`: `none`; `<file>#<heading>`, such as `AGENTS.md#Pull requests`,
-names the section that sets the title and description of the pull requests `/ship-plan` opens, which still end with
-their `Closes` lines. `review-bots`: the review bots, by login and separated by commas, whose findings `/run-issues`,
-`/address-feedback` and `/run-feedback` may fix, `ncode-review` by default, or `none`; `/run-issues` and `/run-feedback`
-judge every one of NCode Review's findings, whatever its severity, and fix each that holds, and a bot's finding alone
-never changes CI, the template, agent configuration, the build or the dependencies: `/address-feedback` and
-`/run-feedback` change them only when you approve it in their start question. `max-review-rounds`: `3`; after that many
-rounds of review feedback on a pull request, `/run-issues` and `/run-feedback` comment no further `/review` after a push
-of fixes, so NCode Review isn't asked to review them again, and still fix and answer every finding; a push that only
-merges the default branch in, such as a renumber or merge step's, counts as no round, and they and `/ship-plan` follow
-it with `/review` whatever the rounds, because the ruleset's approval must be of the last push; they recommend the merge
-once every finding is fixed, declined or answered and the review of the last push they asked for is in. `board`: `none`;
-`<owner>/<number>`, such as `NCodeGroup/7`, names the GitHub Project whose Status columns, Backlog, Ready, In progress,
-In review and Done, show this project's stories, as ADR-0042 in `docs/decisions/project-template/` says:
-`/triage-issues` moves a ready story to Ready, a plan snapshot moves its issues to In progress, `/ship-plan` moves them
-to In review when it opens the pull request, and the board's own workflows move them to Done. The project template's
-`tools/kanban-board.mjs` sets a board up and prints this line. Each move needs the `gh` token's `project` scope, and a
-move that fails is reported and stops nothing. `planning`: `none`; `<owner/repo>`, such as `NCodeGroup/planning`, names
-the organization's private planning repository, which holds the epics that span repositories and the planning that isn't
-public, while this repository's stories are filed here as sub-issues of those epics, as ADR-0057 in
-`docs/decisions/project-template/` says; with `none`, this project's epics stay in this repository. `/decompose-issue
-<owner/repo>#<number>` splits an epic there into stories filed where their files are, and `.template/Get-PlanState.ps1`
-prints a value that is neither `none` nor a plain `<owner/repo>` as `planning=invalid`. `prelude`: `none`; one
-PowerShell command that sets up the shell the workflow's commands run in, such as `./build/env.ps1`, a script in the
-repository, or `nvs use 26`, to put a tool installed through a version manager on `PATH`. `/ship-plan`, `/run-issues`,
-`/address-feedback` and `/run-feedback` run it before the gate, and executors and coordinators before each Done-when
-command, dot-sourced in the same PowerShell; a plan names it under Context for the executor, so no step repeats it. When
-it fails, they stop and show its error. Write it on one line, without a leading `. ` or `& ` operator, a `#` comment, or
-`;`, `|`, `&`, `&&` or `||`; `.template/Get-PlanState.ps1` prints any other value as `prelude=invalid`, and `/ship-plan`
-stops on it. `/run-issues` runs only when the host requires pull requests into the default branch, or `protect` is
-`hook` and the hooks are enabled.
+record. `follow-up-label`: the label those issues get, `follow-up` by default; write a name with spaces as it is, such
+as `tech debt`. `gate`: `none`; a command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`,
+`/address-feedback` and `/run-feedback` run from the repository root before each push, stopping when it exits non-zero
+or changes a file. `protect`: `none`; `hook` makes `.githooks/pre-push` refuse any push to the default branch, for a
+host that can't require pull requests, such as a private repository on GitHub Free. `pr-format`: `none`;
+`<file>#<heading>`, such as `AGENTS.md#Pull requests`, names the section that sets the title and description of the pull
+requests `/ship-plan` opens, which still end with their `Closes` lines. `review-bots`: the review bots, by login and
+separated by commas, whose findings `/run-issues`, `/address-feedback` and `/run-feedback` may fix, `ncode-review` by
+default, or `none`; `/run-issues` and `/run-feedback` judge every one of NCode Review's findings, whatever its severity,
+and fix each that holds, and a bot's finding alone never changes CI, the template, agent configuration, the build or the
+dependencies: `/address-feedback` and `/run-feedback` change them only when you approve it in their start question.
+`max-review-rounds`: `3`; after that many rounds of review feedback on a pull request, `/run-issues` and `/run-feedback`
+comment no further `/review` after a push of fixes, so NCode Review isn't asked to review them again, and still fix and
+answer every finding; a push that only merges the default branch in, such as a renumber or merge step's, counts as no
+round, and they and `/ship-plan` follow it with `/review` whatever the rounds, because the ruleset's approval must be of
+the last push; they recommend the merge once every finding is fixed, declined or answered and the review of the last
+push they asked for is in. `board`: `none`; `<owner>/<number>`, such as `NCodeGroup/7`, names the GitHub Project whose
+Status columns, Backlog, Ready, In progress, In review and Done, show this project's stories, as ADR-0042 in
+`docs/decisions/project-template/` says: `/triage-issues` moves a ready story to Ready, a plan snapshot moves its issues
+to In progress, `/ship-plan` moves them to In review when it opens the pull request, and the board's own workflows move
+them to Done. The project template's `tools/kanban-board.mjs` sets a board up and prints this line. Each move needs the
+`gh` token's `project` scope, and a move that fails is reported and stops nothing. `planning`: `none`; `<owner/repo>`,
+such as `NCodeGroup/planning`, names the organization's private planning repository, which holds the epics that span
+repositories and the planning that isn't public, while this repository's stories are filed here as sub-issues of those
+epics, as ADR-0057 in `docs/decisions/project-template/` says; with `none`, this project's epics stay in this
+repository. `/decompose-issue <owner/repo>#<number>` splits an epic there into stories filed where their files are, and
+`.template/Get-PlanState.ps1` prints a value that is neither `none` nor a plain `<owner/repo>` as `planning=invalid`.
+`prelude`: `none`; one PowerShell command that sets up the shell the workflow's commands run in, such as
+`./build/env.ps1`, a script in the repository, or `nvs use 26`, to put a tool installed through a version manager on
+`PATH`. `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback` run it before the gate, and executors and
+coordinators before each Done-when command, dot-sourced in the same PowerShell; a plan names it under Context for the
+executor, so no step repeats it. When it fails, they stop and show its error. Write it on one line, without a leading
+`. ` or `& ` operator, a `#` comment, or `;`, `|`, `&`, `&&` or `||`; `.template/Get-PlanState.ps1` prints any other
+value as `prelude=invalid`, and `/ship-plan` stops on it. `/run-issues` runs only when the host requires pull requests
+into the default branch, or `protect` is `hook` and the hooks are enabled.
 
 In this repository, `main`'s ruleset requires pull requests, so `protect` stays `none`. `release` stays `none`: a
 release tags components, by hand and only when the user asks, and a pull request then folds the entry files in
