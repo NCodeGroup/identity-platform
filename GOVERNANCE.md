@@ -29,7 +29,7 @@ Everyone with write access submits only work they have the right to submit.
 ## Releases
 
 Versions follow Semantic Versioning. `AGENTS.md`'s Landing section sets `release: none`: a maintainer tags the
-components by hand, only after a pull request moves the changelog's unreleased entries into the new version's section,
+components by hand, and a pull request then folds the version's changelog entries into its section of the changelog,
 as the README's [Releasing](README.md#releasing) section says. A release tag is permanent.
 
 ## Continuity
