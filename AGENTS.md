@@ -126,13 +126,16 @@ drafts either way. `merge`: `person`, the default when the line is missing, whic
 person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and `/run-feedback` land a
 clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate complete: they resolve
 only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and after the merge run
-`/finish-plan` and wait for every Actions run on the merge commit, and a failed run stops every agent's landing here
-until the default branch is green again (ADR-0064, ADR-0065 and ADR-0067 in `docs/decisions/project-template/`);
-`.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and `merge=unenforceable` where GitHub refuses
-the rulesets the repository's merge gate needs, as for a private repository on GitHub Free, and the commands land both
-as `person` does. Under every value, they recommend no merge while an Actions run on the default branch's newest commit
-has failed (ADR-0067). `follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>`
-files them in that repository; `none` files none, and `/ship-plan` lists them for you to record. `follow-up-label`: the
+`/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow whose `push` trigger
+takes the merge commit and that has no run on it two hours after the commit landed, stops every agent's landing here
+until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
+`docs/decisions/project-template/`); `.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and
+`merge=unenforceable` where GitHub refuses the rulesets the repository's merge gate needs, as for a private repository
+on GitHub Free, and the commands land both as `person` does. Under every value, they recommend no merge while an Actions
+run on the default branch's newest commit has failed, or a workflow whose `push` trigger takes that commit has no run on
+it two hours after it landed (ADR-0067 and ADR-0080). `follow-ups`: `issues` files a plan's follow-ups as issues in this
+repository; `<owner/repo>` files them in that repository; `none` files none, and `/ship-plan` lists them for you to
+record. `follow-up-label`: the
 label those issues get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`;
 a command, such as `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback`
 run from the repository root before each push, stopping when it exits non-zero or changes a file. `protect`: `none`;
@@ -170,8 +173,9 @@ stops on it. `/run-issues` runs only when the host requires pull requests into t
 `hook` and the hooks are enabled.
 
 In this repository, `main`'s ruleset requires pull requests, so `protect` stays `none`. `release` stays `none`: a
-release tags components, by hand and only when the user asks, after a pull request moves the entries under
-`## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) into the new version's section ([Releasing](README.md#releasing)).
+release tags components, by hand and only when the user asks, and a pull request then folds the entry files in
+[`changelog.d/`](changelog.d/README.md) into the new version's section of [`CHANGELOG.md`](CHANGELOG.md)
+([Releasing](README.md#releasing)).
 Changelog entries are written for whoever consumes the components and roots: each starts with the component, root or
 area (`ci`, `agents`, `docs`) in backticks, and a breaking one with `**Breaking:**`. `pr-format` names the
 [pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests), which sets each pull
