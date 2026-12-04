@@ -172,9 +172,11 @@ value as `prelude=invalid`, and `/ship-plan` stops on it. `/run-issues` runs onl
 into the default branch, or `protect` is `hook` and the hooks are enabled.
 
 In this repository, `main`'s ruleset requires pull requests, so `protect` stays `none`. `release` stays `none`: a
-release tags components, by hand and only when the user asks, and a pull request then folds the entry files in
-[`changelog.d/`](changelog.d/README.md) into the new version's section of [`CHANGELOG.md`](CHANGELOG.md)
-([Releasing](README.md#releasing)).
+release tags components, by hand and only when the user asks, publishes the notes that
+`./.template/Publish-Release.ps1 -Notes` writes, and a pull request then folds the release's entries, from the entry
+files in [`changelog.d/`](changelog.d/README.md) and the lines `## [Unreleased]` gained, into the new version's
+section of [`CHANGELOG.md`](CHANGELOG.md) ([Releasing](README.md#releasing)). Between releases, a template update's
+plan folds the entry files into `## [Unreleased]` (project-template ADR-0087).
 Changelog entries are written for whoever consumes the components and roots: each starts with the component, root or
 area (`ci`, `agents`, `docs`) in backticks, and a breaking one with `**Breaking:**`. `pr-format` names the
 [pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests), which sets each pull
