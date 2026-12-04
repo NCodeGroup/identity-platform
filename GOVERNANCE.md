@@ -29,8 +29,9 @@ Everyone with write access submits only work they have the right to submit.
 ## Releases
 
 Versions follow Semantic Versioning. `AGENTS.md`'s Landing section sets `release: none`: a maintainer tags the
-components by hand, and a pull request then folds the version's changelog entries into its section of the changelog,
-as the README's [Releasing](README.md#releasing) section says. A release tag is permanent.
+components by hand and publishes the release with the notes `./.template/Publish-Release.ps1 -Notes` writes, and a
+pull request then folds the version's changelog entries into its section of the changelog, as the README's
+[Releasing](README.md#releasing) section says. A release tag is permanent.
 
 ## Continuity
 
