@@ -177,15 +177,20 @@ release; everything else — docs, CI, the live roots, and a component's README 
    git push origin v0.4.0
    ```
 
-4. **Fold the changelog** in a pull request titled `docs(changelog): release vX.Y.Z`: run
-   `./.template/Publish-Release.ps1 -Fold`, which adds `## [X.Y.Z] - <date>` to [CHANGELOG.md](CHANGELOG.md), dated by
-   the tagged commit, with the entries of each `changelog.d/` file the tag added and each line `## [Unreleased]`
-   gained since the last tag, in their groups, adds the version's link line, points the `[unreleased]` link at
-   `compare/vX.Y.Z...HEAD`, and deletes the files and lines it took in. `-WhatIf` lists them and changes nothing.
-5. **Publish the release** on GitHub once the fold merges — Releases → Draft a new release → the tag, titled with the
-   version. The notes are the version's changelog section, its `###` groups as they are: each bullet starts with the
+4. **Publish the release** on GitHub from the tag: write its notes with
+   `./.template/Publish-Release.ps1 -Notes vX.Y.Z -OutFile <file>`, which takes the entries of each `changelog.d/`
+   file the tag added and each line `## [Unreleased]` gained since the last tag, in their groups, then publish them
+   with `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <file>`. Each bullet starts with the
    component in backticks, a breaking one with `**Breaking:**`, and says what the consumer must do — a token
    permission, a provider floor, an input that changed shape.
+5. **Fold the changelog** in a pull request titled `docs(changelog): release vX.Y.Z`: run
+   `./.template/Publish-Release.ps1 -Fold`, which adds `## [X.Y.Z] - <date>` to [CHANGELOG.md](CHANGELOG.md), dated
+   by the tagged commit, with the release's entries in their groups, adds the version's link line, points the
+   `[unreleased]` link at `compare/vX.Y.Z...HEAD`, and deletes the files and lines it took in. Since `release: none`
+   makes no release when a pull request merges, `-Fold` also moves each `changelog.d/` file no release published
+   into `## [Unreleased]`, which a template update's plan does between releases (project-template
+   [ADR-0087](docs/decisions/project-template/0087-notes-come-from-publish-release-and-release-none-folds-every-entry-file.md)).
+   `-WhatIf` lists them and changes nothing.
 6. **Adopt the release** in each live root that uses components, in a pull request titled
    `chore(<root>): consume vX.Y.Z`:
    - Move every `?ref=` in the root to the new tag — unchanged components too, so a root runs a single release.

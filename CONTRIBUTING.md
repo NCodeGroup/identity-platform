@@ -53,8 +53,9 @@ merge, and [`live/bootstrap`](live/bootstrap) is applied by the owner.
 3. Add an entry for each change consumers can see to a file of its own in `changelog.d/`, as
    [changelog.d/README.md](changelog.d/README.md) says, in the
    [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) format: each starts with the component, root or area
-   in backticks, and a breaking one with `**Breaking:**`. A release folds the entries into [CHANGELOG.md](CHANGELOG.md)
-   as its version's section, as the README's [Releasing](README.md#releasing) section says.
+   in backticks, and a breaking one with `**Breaking:**`. A fold moves the entries into [CHANGELOG.md](CHANGELOG.md):
+   into `## [Unreleased]` when a template update or a person runs it between releases, and into a version's section
+   once that version is tagged, as the README's [Releasing](README.md#releasing) section says.
 4. Open a pull request into `main`, titled and described as the
    [pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests) says: a conventional
    commit title, then **Why**, **Changes**, **Verified** and, for a change under `live/`, the expected deploy plan.
