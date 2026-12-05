@@ -168,8 +168,14 @@ repository. `/decompose-issue <owner/repo>#<number>` splits an epic there into s
 coordinators before each Done-when command, dot-sourced in the same PowerShell; a plan names it under Context for the
 executor, so no step repeats it. When it fails, they stop and show its error. Write it on one line, without a leading
 `. ` or `& ` operator, a `#` comment, or `;`, `|`, `&`, `&&` or `||`; `.template/Get-PlanState.ps1` prints any other
-value as `prelude=invalid`, and `/ship-plan` stops on it. `/run-issues` runs only when the host requires pull requests
-into the default branch, or `protect` is `hook` and the hooks are enabled.
+value as `prelude=invalid`, and `/ship-plan` stops on it. `template-feedback`: `NCodeGroup/project-template`; the
+repository where every command and prompt the template ships, except `execute-step`, files each problem its run met
+with a shipped command, script or file, as an issue labelled `feedback` that describes the shipped text alone, since
+that repository is public, or comments on an open one that covers it; `none` files none, and the run lists them in its
+reply instead; the lessons a run learns about this project go where `follow-ups` says (ADR-0092 in
+`docs/decisions/project-template/`). `.template/Get-PlanState.ps1` prints a value that is neither `none` nor a plain
+`<owner/repo>` as `template-feedback=invalid`. `/run-issues` runs only when the host requires pull requests into the
+default branch, or `protect` is `hook` and the hooks are enabled.
 
 In this repository, `main`'s ruleset requires pull requests, so `protect` stays `none`. `release` stays `none`: a
 release tags components, by hand and only when the user asks, publishes the notes that
@@ -187,7 +193,8 @@ every pull request.
 stays `none`: the tools are on `PATH` once [Working locally](README.md#working-locally) installs them. `pre-release`
 is `tracked`: the components have released versions that the live roots consume. `draft` stays `no`, as it was before
 the template offered `yes`. `board` and `planning` stay `none`: the platform's pending work is issues in the library
-repository, as `follow-ups` says.
+repository, as `follow-ups` says. Problems with the template's shipped text go to `NCodeGroup/project-template`, where
+it is fixed, so `template-feedback` stays the default.
 
 - integrate: pull-request
 - release: none
@@ -205,6 +212,7 @@ repository, as `follow-ups` says.
 - board: none
 - planning: none
 - prelude: none
+- template-feedback: NCodeGroup/project-template
 
 ## Plan-and-execute workflow
 

@@ -71,6 +71,9 @@ library repository when it would change this repository's files, as pending work
 whose files it would change. It never stays in a tool's local memory, and Claude Code's auto memory is off in
 [`.claude/settings.json`](../../.claude/settings.json)
 ([project-template ADR-0090](../../docs/decisions/project-template/0090-claude-codes-auto-memory-is-off-and-a-lesson-no-change-holds-is-an-issue.md)).
+A problem met with a command, script or file the project template ships goes to the repository the
+[Landing](../../AGENTS.md#landing) section's `template-feedback` line names instead, as an issue labelled `feedback`
+([project-template ADR-0092](../../docs/decisions/project-template/0092-every-command-files-the-problems-and-lessons-of-its-run-as-issues.md)).
 
 ## Commit attribution
 
@@ -109,7 +112,9 @@ It does not authorize a release tag.
 conventional-commit title and the **Why**, **Changes**, **Verified** body above, ending with
 `Closes <issue reference>` on a line of its own when the plan has an `Issue:` line. Its
 `follow-ups: NCodeGroup/identity` makes `/ship-plan` file a plan's follow-ups as issues in the library repository, not
-here, because that is where pending work lives, as described under [Where knowledge lives](#where-knowledge-lives).
+here, because that is where pending work lives, as described under [Where knowledge lives](#where-knowledge-lives); a
+follow-up whose files are in another repository starts with `` `<owner/repo>`: `` and is filed there
+([project-template ADR-0093](../../docs/decisions/project-template/0093-a-follow-up-is-filed-in-the-repository-whose-files-it-changes.md)).
 
 When the user authorizes opening or updating a pull request, first:
 
