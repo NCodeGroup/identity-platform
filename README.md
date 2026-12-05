@@ -96,8 +96,8 @@ uv tool update-shell                        # puts uv's tool directory on PATH
 
 On macOS: `brew install tenv terraform-docs gitleaks pre-commit`.
 
-PowerShell 7+ (`pwsh`) is also required for the agent-customization checks and the warning gate. The GitHub-hosted
-Ubuntu runner already provides it.
+PowerShell 7.6 or later (`pwsh`) is also required for the agent-customization checks, the warning gate and the
+workflow commands under `.claude/` and `.github/`. The GitHub-hosted Ubuntu runner already provides it.
 
 The installers change the user `PATH`, which running shells don't see — and VS Code terminals inherit it from VS Code,
 so they don't see it until VS Code restarts. Reload it in the current PowerShell session instead:

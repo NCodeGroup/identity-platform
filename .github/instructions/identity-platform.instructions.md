@@ -66,7 +66,11 @@ Durable knowledge is captured in versioned files, never left only in an agent's 
 ([project-template ADR-0001](../../docs/decisions/project-template/0001-conventions-and-lessons-live-in-the-repository.md)):
 a convention or recurring gotcha goes into this file, [`AGENTS.md`](../../AGENTS.md), the scoped instructions, or the
 component's README; a non-obvious decision goes into the library repository as its own change, and a pending item as
-an issue there.
+an issue there. A lesson that no change in hand can hold goes into an issue of type Task, Story or Epic: in the
+library repository when it would change this repository's files, as pending work does, and otherwise in the repository
+whose files it would change. It never stays in a tool's local memory, and Claude Code's auto memory is off in
+[`.claude/settings.json`](../../.claude/settings.json)
+([project-template ADR-0090](../../docs/decisions/project-template/0090-claude-codes-auto-memory-is-off-and-a-lesson-no-change-holds-is-an-issue.md)).
 
 ## Commit attribution
 
