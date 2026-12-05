@@ -189,18 +189,18 @@ area (`ci`, `agents`, `docs`) in backticks, and a breaking one with `**Breaking:
 request's title and description. `follow-ups` names `NCodeGroup/identity`, because pending work is an issue in the
 library repository, not here. `gate` stays `none`: the `validate` workflow runs the [local checks](#local-checks) on
 every pull request.
-`review-bots` names `ncode-review`, the bot [`code-review`](.github/workflows/code-review.yml) runs, and `prelude`
-stays `none`: the tools are on `PATH` once [Working locally](README.md#working-locally) installs them. `pre-release`
-is `tracked`: the components have released versions that the live roots consume. `draft` stays `no`, as it was before
-the template offered `yes`. `board` and `planning` stay `none`: the platform's pending work is issues in the library
-repository, as `follow-ups` says. Problems with the template's shipped text go to `NCodeGroup/project-template`, where
-it is fixed, so `template-feedback` stays the default.
+`review-bots` names `ncode-review`, the bot [`code-review`](.github/workflows/code-review.yml) runs, and `prelude` stays
+`none`: the tools are on `PATH` once [Working locally](README.md#working-locally) installs them. `pre-release` is
+`tracked`: the components have released versions that the live roots consume. `draft` is `yes`: a pull request opens as
+a draft, and marking it ready is the maintainer's review. `board` and `planning` stay `none`: the platform's pending
+work is issues in the library repository, as `follow-ups` says. Problems with the template's shipped text go to
+`NCodeGroup/project-template`, where it is fixed, so `template-feedback` stays the default.
 
 - integrate: pull-request
 - release: none
 - changelog: CHANGELOG.md
 - pre-release: tracked
-- draft: no
+- draft: yes
 - merge: person
 - follow-ups: NCodeGroup/identity
 - follow-up-label: follow-up
