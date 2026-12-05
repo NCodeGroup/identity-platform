@@ -18,7 +18,7 @@ A GitHub Codespace or a dev container has Git, PowerShell 7 and the tools below,
 [build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands, the
 hooks unless `core.hooksPath` is set. Elsewhere, you need:
 
-- Git, and PowerShell 7 (`pwsh`): every command here runs from the repository root in PowerShell 7.
+- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell.
 - OpenTofu (through `tenv`), `terraform-docs`, `gitleaks` and `pre-commit`, installed as the README's
   [Working locally](README.md#working-locally) section says.
 - On Windows, `git config --global core.longpaths true`, once: a Claude Code plan's worktree under
