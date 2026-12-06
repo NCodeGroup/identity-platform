@@ -79,12 +79,12 @@ and staging are tenants on production — those words never name a platform envi
 ## Working locally
 
 A GitHub Codespace, or VS Code with the Dev Containers extension, opens the repository in a dev container that
-[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git, PowerShell 7 and the tools below:
-[build/Install-Tools.ps1](build/Install-Tools.ps1) installs tenv with the OpenTofu version in `.opentofu-version`,
-terraform-docs, gitleaks and pre-commit when the container is created, checks each download against the SHA-256 its
-release publishes, and runs `pre-commit install` unless `core.hooksPath` is set, so the commands below run as they
-are. The [`devcontainer`](.github/workflows/devcontainer.yml) workflow builds it on each pull request that changes it,
-and runs the tools and the pre-commit hooks in it.
+[.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git, PowerShell 7.6 or later and the
+tools below: [build/Install-Tools.ps1](build/Install-Tools.ps1) installs tenv with the OpenTofu version in
+`.opentofu-version`, terraform-docs, gitleaks and pre-commit when the container is created, checks each download against
+the SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set, so the commands below
+run as they are. The [`devcontainer`](.github/workflows/devcontainer.yml) workflow builds it on each pull request that
+changes it, and runs the tools and the pre-commit hooks in it.
 
 Elsewhere, install the tools — on Windows with winget and [uv](https://docs.astral.sh/uv/):
 
