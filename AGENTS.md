@@ -107,9 +107,9 @@ publishes it as the pull request merges, from the `Release:` line `/ship-plan` w
 changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; where the project builds a
 container image, it also starts `.github/workflows/publish-image.yml`, which pushes each container image to the GitHub
 container registry and records them on the release (ADR-0071 in `docs/decisions/project-template/`); `/ship-plan` run
-after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step writes, the last
-step or, in a template update's plan, the one right before the gate, in the Keep a Changelog format, `CHANGELOG.md` by
-default. `pre-release`: `untracked` keeps the project pre-release until a version
+after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step
+writes, the last step or, in a template update's plan, the one right before the gate, in the Keep a Changelog
+format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version
 tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text describes the
 product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place,
 and a breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
