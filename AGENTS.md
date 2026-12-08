@@ -107,29 +107,31 @@ publishes it as the pull request merges, from the `Release:` line `/ship-plan` w
 changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; where the project builds a
 container image, it also starts `.github/workflows/publish-image.yml`, which pushes each container image to the GitHub
 container registry and records them on the release (ADR-0071 in `docs/decisions/project-template/`); `/ship-plan` run
-after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step
-writes, the last step or, in a template update's plan, the one right before the gate, in the Keep a Changelog
-format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version
-tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text describes the
-product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place,
-and a breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
-`tracked`, the default when the line is missing, tracks every change from the first release, for a project whose
-releases or stored data already have readers. `draft`: `no`, the default when the line is missing, which a template
-update never changes, so a project lands as it did; `yes` opens every pull request as a draft, as `/ship-plan draft`
-does, and a new project that runs NCode Review starts with it, since it reviews and approves a draft too, so marking it
-ready is the person's review; where NCode Review's approver is set up, which is where
-`.github/workflows/code-review.yml` passes `approve: true` and `approver-private-key` and the repository's `code-review`
-environment holds `NCODE_REVIEW_APPROVER_PRIVATE_KEY`, the NCode Review Approver submits that approval, and it meets the
-ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app approves, which
-counts for Scorecard but meets no required approval, which only someone with write access other than the author can give
-(ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its pull requests as
-drafts either way. `merge`: `person`, the default when the line is missing, which a template update never changes, so a
-person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and `/run-feedback` land a
-clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate complete: they resolve
-only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and after the merge run
-`/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow whose `push` trigger
-takes the merge commit and that has no run on it two hours after the commit landed, stops every agent's landing here
-until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
+after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step writes, the last
+step or, in a template update's plan, the one right before the gate, in the Keep a Changelog format, `CHANGELOG.md` by
+default; where `changelog.d/README.md` exists, each plan's changelog step writes its entries to a file of its own in
+`changelog.d/` instead, as that file says, and a release or `.template/Publish-Release.ps1 -Fold` writes them into this
+file (ADR-0081 in `docs/decisions/project-template/`). `pre-release`: `untracked` keeps the project pre-release until a
+version tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text
+describes the product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan
+edits in place, and a breaking change needs no deprecation or migration path, as ADR-0015 in
+`docs/decisions/project-template/` says; `tracked`, the default when the line is missing, tracks every change from the
+first release, for a project whose releases or stored data already have readers. `draft`: `no`, the default when the
+line is missing, which a template update never changes, so a project lands as it did; `yes` opens every pull request as
+a draft, as `/ship-plan draft` does, and a new project that runs NCode Review starts with it, since it reviews and
+approves a draft too, so marking it ready is the person's review; where NCode Review's approver is set up, which is
+where `.github/workflows/code-review.yml` passes `approve: true` and `approver-private-key` and the repository's
+`code-review` environment holds `NCODE_REVIEW_APPROVER_PRIVATE_KEY`, the NCode Review Approver submits that approval,
+and it meets the ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app
+approves, which counts for Scorecard but meets no required approval, which only someone with write access other than the
+author can give (ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its
+pull requests as drafts either way. `merge`: `person`, the default when the line is missing, which a template update
+never changes, so a person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and
+`/run-feedback` land a clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate
+complete: they resolve only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and
+after the merge run `/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow
+whose `push` trigger takes the merge commit and that has no run on it two hours after the commit landed, stops every
+agent's landing here until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
 `docs/decisions/project-template/`); `.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and
 `merge=unenforceable` where GitHub refuses the rulesets the repository's merge gate needs, as for a private repository
 on GitHub Free, and the commands land both as `person` does. Under every value, they recommend no merge while an Actions
@@ -219,46 +221,52 @@ work is issues in the library repository, as `follow-ups` says. Problems with th
 
 Multi-step changes run as **plan-and-execute**
 ([ADR-1170](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md)):
-Claude Opus plans into a root `PLAN.md`, Claude Sonnet 5.5 executes it one verified step at a time, and
-any step that needs a decision comes back to Opus to be re-planned.
+Claude Opus plans into a root `PLAN.md`, Claude Sonnet 5.5 executes it one verified step at a time, and any step that
+needs a decision comes back to Opus to be re-planned. Planning and re-planning run on Opus and every other stage on
+Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in
+`docs/decisions/project-template/`).
 
 - **VS Code** (session target Local): pick the **Copilot Planner** agent **and Claude Opus 5.5 in the model picker** —
   in a Local session, choosing an agent from the picker keeps the selected model (an agent file's `model` applies to it
   only as a subagent, and each handoff button selects its own). Review `PLAN.md`, then either **Run all steps with
-  subagents** (the Copilot Orchestrator on Opus delegates each step to a Copilot Implementer subagent (Sonnet), runs the
-  step's check, and re-plans escalations itself — its agent file grants the subagent tool, so nothing needs enabling)
-  or step through with **Execute next step** and **Re-plan with the planner**. Finish with **Review the work** (Sonnet)
-  and execute the fix steps it queues. The planning prompts — `/plan-feature`, `/plan-bugfix`, `/plan-refactor`,
-  `/plan-tests`, `/plan-migration`, `/plan-performance`, `/plan-security`, `/plan-docs`, `/plan-issue`,
-  `/plan-template-update`, and `/handoff-plan` after planning in conversation — select Opus themselves but run in the
-  built-in Agent, which has no handoff buttons: continue by picking **Copilot Orchestrator** with Opus and asking it to
-  execute `PLAN.md`. Land the reviewed plan with `/ship-plan`, and run `/finish-plan` after the merge.
-- **Copilot CLI:** start on Opus — `copilot --model claude-opus-5.5 --reasoning-effort high` — then `/plan-feature …`,
-  `/orchestrate-plan` (delegates each step to the `plan-executor` agent on Sonnet), `/review-plan-diff`, `/ship-plan`
-  to open the pull request, and `/finish-plan` after the merge. `/run-issues` runs here too, and in a Local session
-  in Copilot Chat: without approval prompts (`/allow-all`; Bypass Approvals or Autopilot), it works in the open
-  folder, one `issue-<number>` branch at a time.
+  subagents** (the Copilot Orchestrator on Sonnet delegates each step to a Copilot Implementer subagent (Sonnet), runs
+  the step's check, and hands each step that comes back to a Copilot Planner subagent (Opus) to re-plan — its agent file
+  grants the subagent tool, so nothing needs enabling) or step through with **Execute next step** and **Re-plan with the
+  planner**. Finish with **Review the work** (Sonnet) and execute the fix steps it queues. The planning prompts —
+  `/plan-feature`, `/plan-bugfix`, `/plan-refactor`, `/plan-tests`, `/plan-migration`, `/plan-performance`,
+  `/plan-security`, `/plan-docs`, `/plan-issue`, `/plan-template-update`, and `/handoff-plan` after planning in
+  conversation — select Opus themselves but run in the built-in Agent, which has no handoff buttons: continue by picking
+  **Copilot Orchestrator** with Sonnet and asking it to execute `PLAN.md`. Land the reviewed plan with `/ship-plan`, and
+  run `/finish-plan` after the merge.
+- **Copilot CLI:** start on Opus — `copilot --model claude-opus-5.5 --reasoning-effort high` — for `/plan-feature …`,
+  then switch with `/model claude-sonnet-5.5` for `/orchestrate-plan` (delegates each step to the `plan-executor` agent
+  on Sonnet and each re-plan to the `planning-stage` agent on Opus), `/review-plan-diff`, `/ship-plan` to open the pull
+  request, and `/finish-plan` after the merge. `/run-issues` runs here too, and in a Local session in Copilot Chat:
+  without approval prompts (`/allow-all`; Bypass Approvals or Autopilot), it runs each entry in its own worktree, two at
+  once by default or up to five with `parallel:<n>`.
 - **VS Code (session target Copilot):** use the same skills as Copilot CLI. Select **Claude Opus 5.5** before planning
-  or orchestration and **Claude Sonnet 5.5** before review. Skills use the session's selected model; they cannot switch
+  and **Claude Sonnet 5.5** before orchestration or review. Skills use the session's selected model; they cannot switch
   it using the corresponding Local prompt's metadata. Execution uses the delegated executor, or the model selected
   before invoking `/execute-step` directly. If the Sonnet executor is unavailable in the session, select an available
   lower-cost model, execute one step, then return to the planner for verification or re-planning. Do not hand-edit
   generated agents to work around session-specific model availability.
 - **Claude Code:** a planning command (`/plan-feature …`, `/plan-migration …`) plans in a worktree under
-  `.claude/worktrees/<name>/`; `/orchestrate-plan` runs each step on the `plan-executor` subagent (Sonnet 5.5),
-  `/review-plan-diff` reviews, `/ship-plan` opens the pull request as [Landing](#landing) says, and `/finish-plan`
-  cleans up after the merge; `/continue-plan` shows where each open plan stands and what to run next. `/run-issues`
-  takes issues from planning to a draft pull request, one at a time, each in its own worktree, and lands each once
+  `.claude/worktrees/<name>/`; `/orchestrate-plan` runs each step on the `plan-executor` subagent (Sonnet 5.5) and each
+  re-plan on an Opus subagent, `/review-plan-diff` reviews, `/ship-plan` opens the pull request as [Landing](#landing)
+  says, and `/finish-plan` cleans up after the merge; `/continue-plan` shows where each open plan stands and what to run
+  next. `/run-issues` takes issues from planning to a draft pull request, two at once by default or up to five with
+  `parallel:<n>`, each in its own worktree, watches each pull request and fixes what holds it back, and lands each once
   you merge it. See [`CLAUDE.md`](CLAUDE.md).
 - **Issues and template updates:** `/plan-issue #42` plans one issue, choosing the kind of plan from its labels;
   `/triage-issues <filter>` lists the open issues ready to plan and changes nothing; `/plan-template-update` plans the
   next project-template update from a trial run on a clone. The commands exist in all three runtimes.
-- **Review feedback and conventions:** `/address-feedback <pull request>` answers every open review thread and
-  comment on one pull request and pushes the fixes it judges sound, and `/run-feedback <pull request>` repeats that
-  round every five minutes until the pull request merges or closes; `/audit-conventions` sweeps
-  the codebase, or the part a request names, against `AGENTS.md`, its instruction files and the decision records,
-  and ranks what doesn't follow them without changing a file (each in all three runtimes). The weekly `template-update`
-  workflow opens a `template-update` issue when a newer project-template version is out; `/plan-issue` plans it.
+- **Review feedback and conventions:** `/address-feedback <pull request>` answers every open review thread and comment
+  on one pull request and pushes the fixes it judges sound, and `/run-feedback <pull request>` repeats that round, about
+  every minute while a check run or a review is pending and up to every five minutes while nothing moves, until the pull
+  request merges or closes; `/audit-conventions` sweeps the codebase, or the part a request names, against `AGENTS.md`,
+  its instruction files and the decision records, and ranks what doesn't follow them without changing a file (each in
+  all three runtimes). The weekly `template-update` workflow opens a `template-update` issue when a newer
+  project-template version is out; `/plan-issue` plans it.
 - **Work on a branch.** The orchestrator commits a checkpoint per step; the squash merge folds them, and the pull
   request title and body supply the commit on `main`.
 - **Done-when commands** prove one step with a local check — for example `tofu -chdir=modules/<name> test` after a

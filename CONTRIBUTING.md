@@ -13,13 +13,12 @@ repositories that have none of their own.
 
 ## Prerequisites
 
-A GitHub Codespace or a dev container has Git, PowerShell 7.6 or later and the tools below, which
+A GitHub Codespace or a dev container has Git, PowerShell 7 and the tools below, which
 [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) and
 [build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands, the
 hooks unless `core.hooksPath` is set. Elsewhere, you need:
 
-- Git, and PowerShell 7.6 or later (`pwsh`): every command here runs from the repository root in PowerShell 7.6 or
-  later.
+- Git, and PowerShell 7.6 or later (`pwsh`), in which every command here runs from the repository root.
 - OpenTofu (through `tenv`), `terraform-docs`, `gitleaks` and `pre-commit`, installed as the README's
   [Working locally](README.md#working-locally) section says.
 - On Windows, `git config --global core.longpaths true`, once: a Claude Code plan's worktree under
