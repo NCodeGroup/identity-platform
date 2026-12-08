@@ -251,20 +251,22 @@ Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0
   lower-cost model, execute one step, then return to the planner for verification or re-planning. Do not hand-edit
   generated agents to work around session-specific model availability.
 - **Claude Code:** a planning command (`/plan-feature …`, `/plan-migration …`) plans in a worktree under
-  `.claude/worktrees/<name>/`; `/orchestrate-plan` runs each step on the `plan-executor` subagent (Sonnet 5.5),
-  `/review-plan-diff` reviews, `/ship-plan` opens the pull request as [Landing](#landing) says, and `/finish-plan`
-  cleans up after the merge; `/continue-plan` shows where each open plan stands and what to run next. `/run-issues`
-  takes issues from planning to a draft pull request, one at a time, each in its own worktree, and lands each once
+  `.claude/worktrees/<name>/`; `/orchestrate-plan` runs each step on the `plan-executor` subagent (Sonnet 5.5) and each
+  re-plan on an Opus subagent, `/review-plan-diff` reviews, `/ship-plan` opens the pull request as [Landing](#landing)
+  says, and `/finish-plan` cleans up after the merge; `/continue-plan` shows where each open plan stands and what to run
+  next. `/run-issues` takes issues from planning to a draft pull request, two at once by default or up to five with
+  `parallel:<n>`, each in its own worktree, watches each pull request and fixes what holds it back, and lands each once
   you merge it. See [`CLAUDE.md`](CLAUDE.md).
 - **Issues and template updates:** `/plan-issue #42` plans one issue, choosing the kind of plan from its labels;
   `/triage-issues <filter>` lists the open issues ready to plan and changes nothing; `/plan-template-update` plans the
   next project-template update from a trial run on a clone. The commands exist in all three runtimes.
-- **Review feedback and conventions:** `/address-feedback <pull request>` answers every open review thread and
-  comment on one pull request and pushes the fixes it judges sound, and `/run-feedback <pull request>` repeats that
-  round every five minutes until the pull request merges or closes; `/audit-conventions` sweeps
-  the codebase, or the part a request names, against `AGENTS.md`, its instruction files and the decision records,
-  and ranks what doesn't follow them without changing a file (each in all three runtimes). The weekly `template-update`
-  workflow opens a `template-update` issue when a newer project-template version is out; `/plan-issue` plans it.
+- **Review feedback and conventions:** `/address-feedback <pull request>` answers every open review thread and comment
+  on one pull request and pushes the fixes it judges sound, and `/run-feedback <pull request>` repeats that round, about
+  every minute while a check run or a review is pending and up to every five minutes while nothing moves, until the pull
+  request merges or closes; `/audit-conventions` sweeps the codebase, or the part a request names, against `AGENTS.md`,
+  its instruction files and the decision records, and ranks what doesn't follow them without changing a file (each in
+  all three runtimes). The weekly `template-update` workflow opens a `template-update` issue when a newer
+  project-template version is out; `/plan-issue` plans it.
 - **Work on a branch.** The orchestrator commits a checkpoint per step; the squash merge folds them, and the pull
   request title and body supply the commit on `main`.
 - **Done-when commands** prove one step with a local check — for example `tofu -chdir=modules/<name> test` after a
