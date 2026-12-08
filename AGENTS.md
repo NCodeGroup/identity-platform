@@ -107,29 +107,31 @@ publishes it as the pull request merges, from the `Release:` line `/ship-plan` w
 changelog's newest section, and for a .NET library starts `.github/workflows/publish.yml`; where the project builds a
 container image, it also starts `.github/workflows/publish-image.yml`, which pushes each container image to the GitHub
 container registry and records them on the release (ADR-0071 in `docs/decisions/project-template/`); `/ship-plan` run
-after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step
-writes, the last step or, in a template update's plan, the one right before the gate, in the Keep a Changelog
-format, `CHANGELOG.md` by default. `pre-release`: `untracked` keeps the project pre-release until a version
-tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text describes the
-product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan edits in place,
-and a breaking change needs no deprecation or migration path, as ADR-0015 in `docs/decisions/project-template/` says;
-`tracked`, the default when the line is missing, tracks every change from the first release, for a project whose
-releases or stored data already have readers. `draft`: `no`, the default when the line is missing, which a template
-update never changes, so a project lands as it did; `yes` opens every pull request as a draft, as `/ship-plan draft`
-does, and a new project that runs NCode Review starts with it, since it reviews and approves a draft too, so marking it
-ready is the person's review; where NCode Review's approver is set up, which is where
-`.github/workflows/code-review.yml` passes `approve: true` and `approver-private-key` and the repository's `code-review`
-environment holds `NCODE_REVIEW_APPROVER_PRIVATE_KEY`, the NCode Review Approver submits that approval, and it meets the
-ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app approves, which
-counts for Scorecard but meets no required approval, which only someone with write access other than the author can give
-(ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its pull requests as
-drafts either way. `merge`: `person`, the default when the line is missing, which a template update never changes, so a
-person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and `/run-feedback` land a
-clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate complete: they resolve
-only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and after the merge run
-`/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow whose `push` trigger
-takes the merge commit and that has no run on it two hours after the commit landed, stops every agent's landing here
-until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
+after the merge does only what that workflow didn't. `changelog`: the file every plan's changelog step writes, the last
+step or, in a template update's plan, the one right before the gate, in the Keep a Changelog format, `CHANGELOG.md` by
+default; where `changelog.d/README.md` exists, each plan's changelog step writes its entries to a file of its own in
+`changelog.d/` instead, as that file says, and a release or `.template/Publish-Release.ps1 -Fold` writes them into this
+file (ADR-0081 in `docs/decisions/project-template/`). `pre-release`: `untracked` keeps the project pre-release until a
+version tag of 1.0.0 or later: nothing it released or stored has a reader that must keep working, so every text
+describes the product as it is, the changelog's `## [Unreleased]` is a catalog of what the product does that each plan
+edits in place, and a breaking change needs no deprecation or migration path, as ADR-0015 in
+`docs/decisions/project-template/` says; `tracked`, the default when the line is missing, tracks every change from the
+first release, for a project whose releases or stored data already have readers. `draft`: `no`, the default when the
+line is missing, which a template update never changes, so a project lands as it did; `yes` opens every pull request as
+a draft, as `/ship-plan draft` does, and a new project that runs NCode Review starts with it, since it reviews and
+approves a draft too, so marking it ready is the person's review; where NCode Review's approver is set up, which is
+where `.github/workflows/code-review.yml` passes `approve: true` and `approver-private-key` and the repository's
+`code-review` environment holds `NCODE_REVIEW_APPROVER_PRIVATE_KEY`, the NCode Review Approver submits that approval,
+and it meets the ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app
+approves, which counts for Scorecard but meets no required approval, which only someone with write access other than the
+author can give (ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its
+pull requests as drafts either way. `merge`: `person`, the default when the line is missing, which a template update
+never changes, so a person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and
+`/run-feedback` land a clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate
+complete: they resolve only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and
+after the merge run `/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow
+whose `push` trigger takes the merge commit and that has no run on it two hours after the commit landed, stops every
+agent's landing here until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
 `docs/decisions/project-template/`); `.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and
 `merge=unenforceable` where GitHub refuses the rulesets the repository's merge gate needs, as for a private repository
 on GitHub Free, and the commands land both as `person` does. Under every value, they recommend no merge while an Actions
