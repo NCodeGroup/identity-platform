@@ -13,7 +13,7 @@ repositories that have none of their own.
 
 ## Prerequisites
 
-A GitHub Codespace or a dev container has Git, PowerShell 7.6 or later and the tools below, which
+A GitHub Codespace or a dev container has Git, PowerShell 7 and the tools below, which
 [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) and
 [build/Install-Tools.ps1](build/Install-Tools.ps1) install when it is created, and has run the Set Up commands, the
 hooks unless `core.hooksPath` is set. Elsewhere, you need:
