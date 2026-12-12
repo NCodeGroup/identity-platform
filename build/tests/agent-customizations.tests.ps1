@@ -103,6 +103,23 @@ try {
     Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-2.md') "Unused.`n"
     Assert-Invalid 'unnamed part' $root 'is not named where its text stood'
 
+    $root = New-Pair 'stray-part'
+    Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-1.md') "Unused.`n"
+    Assert-Invalid 'part beside an unsplit skill' $root 'is not named where its text stood'
+    $root = New-SplitPair 'split-crlf'
+    Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-1.md') "Second step.`r`n"
+    Assert-Valid 'part with CRLF line endings' $root
+    $note = "This command is in parts. Read this file whole first, then each part the list below names, whole, from the ``references/`` folder beside this file, when its case applies and before you act on that case:`n`n- ``references/steps-1.md``: every run`n- ``references/steps-2.md``: every run`n`n"
+    $pointer = 'The text of this section is in `references/{0}.md`: read that part every run.'
+    $skillBody = $note + "First step.`n`n" + ($pointer -f 'steps-1') + "`n`n" + ($pointer -f 'steps-2') + "`n`nLast step."
+    $root = New-Pair 'split-two-parts' "First step.`n`nSecond step.`n`nThird step.`n`nLast step." $skillBody
+    Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-1.md') "Second step.`n"
+    Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-2.md') "Third step.`n"
+    Assert-Valid 'skill with two parts' $root
+    $root = New-SplitPair 'split-relative'
+    Push-Location -LiteralPath (Split-Path -Parent $root)
+    try { Assert-Valid 'relative root' (Split-Path -Leaf $root) } finally { Pop-Location }
+
     $root = New-Pair 'missing-header'
     Write-FixtureFile (Join-Path $root '.github\skills\example\SKILL.md') 'No header.'
     Assert-Invalid 'missing header' $root 'expected a YAML header'
