@@ -292,8 +292,10 @@ Duplicate commands in Local's slash menu and automatic skill selection are accep
 and workflow instructions guide appropriate use; they do not enforce permissions.
 
 The [customization validator](build/agent-customizations.ps1) checks counterpart names, descriptions and ordered bodies,
-allowing only argument syntax, relative Markdown-link depth, line endings and outer whitespace differences. It rejects
-prompt-only settings and invocation-control flags in skills. The
+allowing only argument syntax, relative Markdown-link depth, line endings and outer whitespace differences. A skill the
+template splits into parts, in a `references/` folder beside its `SKILL.md`, is read as the installer wrote it: the
+validator drops the skill's note and list of parts, puts each part where the one line that names it stands, and rejects
+a part that no line names. It rejects prompt-only settings and invocation-control flags in skills. The
 [fixture tests](build/tests/agent-customizations.tests.ps1) cover the real pairs and success/failure fixtures, and run
 first in `validate`, before infrastructure setup. These scripts mirror the library's tooling; keep them synchronized
 when changing the shared validation contract. Run the tests after each template update.

@@ -13,6 +13,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$Root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
 
 function Read-Customization([string]$Path) {
     $text = [System.IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
@@ -98,6 +99,36 @@ function Convert-PromptBody([string]$Body) {
     return $lines -join "`n"
 }
 
+function Expand-SkillParts([string]$SkillPath, [string]$Body) {
+    $referenceDirectory = Join-Path (Split-Path -Parent $SkillPath) 'references'
+    $partFiles = @()
+    if (Test-Path -LiteralPath $referenceDirectory -PathType Container) {
+        $partFiles = @(Get-ChildItem -LiteralPath $referenceDirectory -File -ErrorAction Stop)
+    }
+    $used = [System.Collections.Generic.HashSet[string]]::new()
+    $expanded = $Body
+    if ($Body -match '\AThis command is in parts\.') {
+        # A split skill names its parts in a note and a list at the top, and in one line where each part's text stood.
+        $notePattern = '\AThis command is in parts\. [^\n]*\n\n(?:- `references/[a-z0-9-]+\.md`: [^\n]*\n)+\n'
+        $pointerPattern = '(?m)^The text of this section is in `references/(?<part>[a-z0-9-]+)\.md`: read that part [^\n]*$'
+        $expanded = [regex]::Replace([regex]::Replace($Body, $notePattern, ''), $pointerPattern, {
+            param($pointer)
+            $partPath = Join-Path $referenceDirectory ($pointer.Groups['part'].Value + '.md')
+            if (-not (Test-Path -LiteralPath $partPath -PathType Leaf)) {
+                throw "${SkillPath}: missing part '$partPath'."
+            }
+            $null = $used.Add($partPath)
+            return [System.IO.File]::ReadAllText($partPath).Replace("`r`n", "`n").Trim()
+        })
+    }
+    foreach ($partFile in $partFiles) {
+        if (-not $used.Contains($partFile.FullName)) {
+            throw "${SkillPath}: part '$($partFile.FullName)' is not named where its text stood."
+        }
+    }
+    return $expanded
+}
+
 $promptDirectory = Join-Path $Root '.github\prompts'
 $skillDirectory = Join-Path $Root '.github\skills'
 $problems = [System.Collections.Generic.List[string]]::new()
@@ -143,7 +174,7 @@ foreach ($promptFile in $prompts) {
             $problems.Add("${skillPath}: description differs from '$($promptFile.FullName)'.")
         }
         $expectedBody = Convert-PromptBody $prompt.Body
-        if ($expectedBody -cne $skill.Body) {
+        if ($expectedBody -cne (Expand-SkillParts $skillPath $skill.Body)) {
             $problems.Add("${skillPath}: workflow body differs from '$($promptFile.FullName)' after argument/link adaptation.")
         }
         $pairCount++
