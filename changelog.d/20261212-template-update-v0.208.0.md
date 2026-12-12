@@ -17,9 +17,12 @@
   `/review-plan-diff` runs the generator and the suites one at a time and every command the plan's Review checklist
   names; `/run-issues` and `/address-feedback` judge a finding about a command by running it on a fixture;
   `/plan-issue` acts only on the comments of the run's own login or an owner, member or collaborator;
-  `/decompose-issue` gives a story filed in its private epic's repository a `Part of` line; `/analyze-decision`
-  updates the records a new one supersedes; and `/triage-issues` fetches `origin` before it judges an issue done
-  (project-template
+  `/decompose-issue` gives a story filed in its private epic's repository a `Part of` line and files only the stories
+  ahead of one in a repository the epic hasn't created yet; `/analyze-decision` updates the records a new one
+  supersedes; `/triage-issues` fetches `origin` before it judges an issue done; `/replan-step` writes a fix step a
+  coordinator queued as no re-plan; the planning commands check that each read a step's new text makes says what its
+  failure does; and `/run-epic` counts a blocker's release whose publication failed on its tagged commit as published
+  once a later release that holds that commit is published (project-template
   [ADR-0906](docs/decisions/project-template/0906-a-shipped-skill-longer-than-one-read-is-split-into-parts-in-its-own-folder.md),
   [ADR-0907](docs/decisions/project-template/0907-a-split-skills-files-keep-within-a-read-limit-and-a-split-proves-its-text-unchanged.md),
   [NCodeGroup/project-template#1192](https://github.com/NCodeGroup/project-template/issues/1192),
@@ -40,4 +43,8 @@
   [#1153](https://github.com/NCodeGroup/project-template/issues/1153),
   [#1146](https://github.com/NCodeGroup/project-template/issues/1146),
   [#1145](https://github.com/NCodeGroup/project-template/issues/1145),
-  [#1152](https://github.com/NCodeGroup/project-template/issues/1152)).
+  [#1152](https://github.com/NCodeGroup/project-template/issues/1152),
+  [#1147](https://github.com/NCodeGroup/project-template/issues/1147),
+  [#1155](https://github.com/NCodeGroup/project-template/issues/1155),
+  [#1149](https://github.com/NCodeGroup/project-template/issues/1149),
+  [#1167](https://github.com/NCodeGroup/project-template/issues/1167)).
