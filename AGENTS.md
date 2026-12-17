@@ -257,8 +257,9 @@ Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0
   re-plan on an Opus subagent, `/review-plan-diff` reviews, `/ship-plan` opens the pull request as [Landing](#landing)
   says, and `/finish-plan` cleans up after the merge; `/continue-plan` shows where each open plan stands and what to run
   next. `/run-issues` takes issues from planning to a draft pull request, two at once by default or up to five with
-  `parallel:<n>`, each in its own worktree, watches each pull request and fixes what holds it back, and lands each once
-  you merge it. See [`CLAUDE.md`](CLAUDE.md).
+  `parallel:<n>`, each in its own worktree, watches each pull request and fixes what holds it back, and, under
+  `merge: auto` in [Landing](#landing), lands each one itself once the merge gate is complete; under `merge: person` it
+  lands each once you merge it. See [`CLAUDE.md`](CLAUDE.md).
 - **Issues and template updates:** `/plan-issue #42` plans one issue, choosing the kind of plan from its labels;
   `/triage-issues <filter>` lists the open issues ready to plan and changes nothing; `/plan-template-update` plans the
   next project-template update from a trial run on a clone. The commands exist in all three runtimes.
