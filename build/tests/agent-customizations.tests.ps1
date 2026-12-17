@@ -28,10 +28,10 @@ function New-Pair(
     return $root
 }
 
-function New-SplitPair([string]$Name, [string]$PartText = 'Second step.') {
+function New-SplitPair([string]$Name, [string]$PartText = 'Second step.', [string]$PromptText = 'Second step.') {
     $note = "This command is in parts. Read this file whole first, then each part the list below names, whole, from the ``references/`` folder beside this file, when its case applies and before you act on that case:`n`n- ``references/steps-1.md``: every run`n`n"
     $skillBody = $note + "First step.`n`nThe text of this section is in ``references/steps-1.md``: read that part every run.`n`nLast step."
-    $root = New-Pair $Name "First step.`n`nSecond step.`n`nLast step." $skillBody
+    $root = New-Pair $Name "First step.`n`n$PromptText`n`nLast step." $skillBody
     Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-1.md') "$PartText`n"
     return $root
 }
@@ -109,6 +109,10 @@ try {
     $root = New-SplitPair 'split-crlf'
     Write-FixtureFile (Join-Path $root '.github\skills\example\references\steps-1.md') "Second step.`r`n"
     Assert-Valid 'part with CRLF line endings' $root
+    $root = New-SplitPair 'split-indented' '   Indented step.' '   Indented step.'
+    Assert-Valid 'part that starts with an indented line' $root
+    $root = New-SplitPair 'split-indent-drift' 'Indented step.' '   Indented step.'
+    Assert-Invalid 'part that drops its first line indentation' $root 'workflow body differs'
     $note = "This command is in parts. Read this file whole first, then each part the list below names, whole, from the ``references/`` folder beside this file, when its case applies and before you act on that case:`n`n- ``references/steps-1.md``: every run`n- ``references/steps-2.md``: every run`n`n"
     $pointer = 'The text of this section is in `references/{0}.md`: read that part every run.'
     $skillBody = $note + "First step.`n`n" + ($pointer -f 'steps-1') + "`n`n" + ($pointer -f 'steps-2') + "`n`nLast step."
