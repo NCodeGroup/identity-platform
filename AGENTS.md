@@ -206,7 +206,7 @@ work is issues in the library repository, as `follow-ups` says. Problems with th
 - changelog: CHANGELOG.md
 - pre-release: tracked
 - draft: yes
-- merge: person
+- merge: auto
 - follow-ups: NCodeGroup/identity
 - follow-up-label: follow-up
 - gate: none
