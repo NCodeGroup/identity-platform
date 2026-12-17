@@ -118,7 +118,9 @@ function Expand-SkillParts([string]$SkillPath, [string]$Body) {
                 throw "${SkillPath}: missing part '$partPath'."
             }
             $null = $used.Add($partPath)
-            return [System.IO.File]::ReadAllText($partPath).Replace("`r`n", "`n").Trim()
+            $partText = [System.IO.File]::ReadAllText($partPath).Replace("`r`n", "`n")
+            # Drop leading blank lines only: a part may start with an indented line of its list item.
+            return [regex]::Replace($partText, '\A(?:[ \t]*\n)+', '').TrimEnd()
         })
     }
     foreach ($partFile in $partFiles) {
