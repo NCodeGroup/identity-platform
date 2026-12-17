@@ -147,13 +147,13 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 ## Evidence
 
-- **Gate:** `validate` (`.github/workflows/validate.yml`), a required check, runs on every pull request: the
-  agent-customization tests, the tests of `build/Install-Tools.ps1`, `tofu fmt`, the member rule, `init`, `validate`
-  and `test` of every component and every live root with mocked providers through `build/tofu-strict.ps1`, which fails
-  on a warning, and terraform-docs' check that each generated README is current. `build-and-test`
-  (`.github/workflows/ci.yml`), also required, checks the decision index and the agent customizations. `deploy` plans
-  each CI root on a pull request that changes `live/` or its workflows, and fails its daily run when `main` and the
-  platform have drifted apart.
+- **Gate:** `validate` (`.github/workflows/validate.yml`), a required check, runs on every pull request and in the
+  merge queue: the agent-customization tests, the tests of `build/Install-Tools.ps1`, `tofu fmt`, the member rule,
+  `init`, `validate` and `test` of every component and every live root with mocked providers through
+  `build/tofu-strict.ps1`, which fails on a warning, and terraform-docs' check that each generated README is
+  current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the decision index and the agent
+  customizations. `deploy` plans each CI root on a pull request that changes `live/` or its workflows, and fails
+  its daily run when `main` and the platform have drifted apart.
 - **Requirements under test:** `modules/aws-github-oidc`'s `trust_is_pinned_to_exact_immutable_subjects`,
   `sessions_must_name_their_run`, `rejects_wildcard_subjects` and `creates_provider_and_one_role_per_entry`, which
   checks the one-hour session (R2); `live/bootstrap`'s `ci_roles_are_least_privilege` and

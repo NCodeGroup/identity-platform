@@ -19,7 +19,8 @@ one, and each documents itself in its own `README.md`.
 
 ## Build and Release
 
-The `validate` workflow (`.github/workflows/validate.yml`) runs the local checks on every pull request, and `deploy`
-(`.github/workflows/deploy.yml`) plans each CI root on pull requests and applies the reviewed plan after merge, once
-the `production` environment is approved. `AGENTS.md`'s Landing section sets `release: none`: a maintainer tags the
-components by hand, as the README's [Releasing](../README.md#releasing) section says.
+The `validate` workflow (`.github/workflows/validate.yml`) runs the local checks on every pull request and in the
+merge queue, and `deploy` (`.github/workflows/deploy.yml`) plans each CI root on pull requests and applies the
+reviewed plan after merge, once the `production` environment is approved. `AGENTS.md`'s Landing section sets
+`release: none`: a maintainer tags the components by hand, as the README's [Releasing](../README.md#releasing)
+section says.

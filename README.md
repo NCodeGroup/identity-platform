@@ -142,8 +142,8 @@ After changing a live root's providers, record checksums for every platform CI a
 tofu -chdir=live/<root> providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=windows_amd64 -platform=darwin_arm64
 ```
 
-The [`validate`](.github/workflows/validate.yml) workflow runs all of this on every pull request and is required to
-merge into `main`.
+The [`validate`](.github/workflows/validate.yml) workflow runs all of this on every pull request and in the
+merge queue, and is required to merge into `main`.
 
 Two `tofu test` limits shape the tests:
 
