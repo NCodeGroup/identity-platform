@@ -52,6 +52,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `agents`: A pull request whose plan names in its Goal, by its URL, each failed run it fixes is recommended, and under
   `merge: auto` landed, without re-running those runs (project-template
   [ADR-0912](docs/decisions/project-template/0912-a-pull-request-whose-plan-fixes-the-failed-runs-lands-while-the-line-is-stopped.md)).
+- `agents`: An issue whose work waits on an event no GitHub issue tracks opens with a `Waits on` callout, and an issue
+  whose own text makes its work wait on an event that hasn't happened isn't ready to plan; `/triage-issues`,
+  `/plan-issue`, `/decompose-issue` and `/run-issues-all-in` read it (project-template
+  [ADR-0914](docs/decisions/project-template/0914-an-issue-that-waits-on-an-event-no-issue-tracks-opens-with-a-waits-on-callout.md)).
 
 ### Changed
 
@@ -363,6 +367,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ci`: `validate` also runs in a merge queue, on `merge_group`, so the required check reports there and a queued
   pull request doesn't wait for it. A run for a merge queue entry or a `main` commit is never cancelled, as in
   `ci` ([#79](https://github.com/NCodeGroup/identity-platform/issues/79)).
+- `agents`: The project template moves from v0.212.0 to v0.213.1. The plan format, `/replan-step`,
+  `/review-plan-diff`, `/plan-issue`, `/ship-plan`, `/run-issues`, `/run-feedback`, `/run-epic`, `/address-feedback`
+  and `/triage-issues` change as the template's release notes list for v0.213.0; `/run-feedback` resolves a landing
+  pull request's threads and turns auto-merge off and on once for one the merge queue never took; and the template's
+  decision records ADR-0913 to ADR-0919 come with the update.
+- `ci`: `code-review` checks out the default branch with its tags, so a review can read a release's tree.
 
 ### Removed
 
@@ -385,6 +395,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   that drops it.
 - `agents`: `.template/Get-PlanState.ps1` names no pull request that an earlier plan closed on a branch of the same name
   ([NCodeGroup/project-template#1338](https://github.com/NCodeGroup/project-template/issues/1338)).
+- `agents`: `.template/Publish-Release.ps1` starts the publishing workflow on a re-run after its dispatch failed
+  ([NCodeGroup/project-template#1402](https://github.com/NCodeGroup/project-template/issues/1402)).
 
 ## [0.3.1] - 2026-10-28
 
