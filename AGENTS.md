@@ -125,20 +125,23 @@ where `.github/workflows/code-review.yml` passes `approve: true` and `approver-p
 and it meets the ruleset's required approval, of the last push, with one writer too; elsewhere NCode Review's own app
 approves, which counts for Scorecard but meets no required approval, which only someone with write access other than the
 author can give (ADR-0022, ADR-0034 and ADR-0036 in `docs/decisions/project-template/`); and `/run-issues` opens its
-pull requests as drafts either way. `merge`: `person`, the default when the line is missing, which a template update
-never changes, so a person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in` and
-`/run-feedback` land a clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge gate
-complete: they resolve only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press merge, and
-after the merge run `/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a workflow
-whose `push` trigger takes the merge commit and that has no run on it two hours after the commit landed, stops every
-agent's landing here until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
+pull requests as drafts either way. Under either value, `/ship-plan` also opens the pull request of a plan with a
+`- Hold:` line under its Decisions as a draft. `merge`: `person`, the default when the line is missing, which a template
+update never changes, so a person merges every pull request (ADR-0006); `auto` has `/run-issues`, `/run-issues-all-in`
+and `/run-feedback` land a clean pull request themselves once `.template/Test-MergeGate.ps1 -Landing` finds the merge
+gate complete: they resolve only the threads ADR-0066 lets them, mark it ready and turn on auto-merge, never press
+merge, and after the merge run `/finish-plan` and wait for every Actions run on the merge commit, and a failed run, or a
+workflow whose `push` trigger takes the merge commit and that has no run on it two hours after the commit landed, stops
+every agent's landing here until the default branch is green again (ADR-0064, ADR-0065, ADR-0067 and ADR-0080 in
 `docs/decisions/project-template/`); `.template/Get-PlanState.ps1` prints any other value as `merge=invalid`, and
 `merge=unenforceable` where GitHub refuses the rulesets the repository's merge gate needs, as for a private repository
-on GitHub Free, and the commands land both as `person` does. Under every value, they recommend no merge while an Actions
-run on the default branch's newest commit has failed, or a workflow whose `push` trigger takes that commit has no run on
-it two hours after it landed (ADR-0067 and ADR-0080). A pull request whose plan names in its Goal, by its URL, each
-failed run as a run it fixes is the one exception: they recommend it, and land it under `auto`, without re-running those
-runs. `follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>` files them in that
+on GitHub Free, and the commands land both as `person` does. No run lands a pull request whose description has a `Hold:`
+line, which `/ship-plan` writes for each check a plan leaves to a person before the merge: that person makes it, marks
+the pull request ready and merges it (ADR-0943). Under every value, they recommend no merge while an Actions run on the
+default branch's newest commit has failed, or a workflow whose `push` trigger takes that commit has no run on it two
+hours after it landed (ADR-0067 and ADR-0080). A pull request whose plan names in its Goal, by its URL, each failed run
+as a run it fixes is the one exception: they recommend it, and land it under `auto`, without re-running those runs.
+`follow-ups`: `issues` files a plan's follow-ups as issues in this repository; `<owner/repo>` files them in that
 repository; `none` files none, and `/ship-plan` lists them for you to record. `follow-up-label`: the label those issues
 get, `follow-up` by default; write a name with spaces as it is, such as `tech debt`. `gate`: `none`; a command, such as
 `./build/dod.ps1 -Fast`, that `/ship-plan`, `/run-issues`, `/address-feedback` and `/run-feedback` run from the
