@@ -1,6 +1,6 @@
 ### Added
 
-- `ci`: `.github/workflows/code-review-pin.yml` comes with the update. Its `Code review pin` job loads the NCode Review release that `code-review.yml` pins, before a pull request that moves the pin merges, so a release whose action file doesn't load can't merge itself (project-template [ADR-0944](docs/decisions/project-template/0944-a-pin-update-of-ncode-review-loads-the-release-before-it-merges.md)). The merge gate requires the job once `tools/Set-RepositoryBaseline.ps1` runs for this repository after this update merges.
+- `ci`: `.github/workflows/code-review-pin.yml` comes with the update. Its `Code review pin` job loads the NCode Review release that `code-review.yml` pins, before a pull request that moves the pin merges, so a release whose action file doesn't load can't merge itself (project-template [ADR-0944](docs/decisions/project-template/0944-a-pin-update-of-ncode-review-loads-the-release-before-it-merges.md)). The merge gate requires the job once the project template's `tools/Set-RepositoryBaseline.ps1 -Repo NCodeGroup/identity-platform` runs for this repository after this update merges.
 - `agents`: A plan can hold its pull request for a person's check with a `- Hold:` line under its Decisions; no run lands such a pull request under `merge: auto` (project-template [ADR-0943](docs/decisions/project-template/0943-a-plan-can-hold-its-pull-request-for-a-persons-check.md)).
 
 ### Changed
