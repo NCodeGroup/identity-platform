@@ -395,6 +395,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [ADR-0923](docs/decisions/project-template/0923-the-state-script-names-its-computed-pre-release-line-in-pre-release.md)).
 - `ci`: The dev container's Dockerfile says its Ubuntu release comes from the `noble` tag (project-template
   [ADR-0924](docs/decisions/project-template/0924-a-dev-containers-base-names-its-own-ubuntu-release-never-the-runners.md)).
+- `agents`: The project template moves from v0.227.0 to v0.234.0. A pull request's description names each issue
+  its plan leaves open under `Issues this plan leaves open:`; `/plan-issue`'s and `/plan-bugfix`'s Copilot skills
+  read their steps from more parts; the plan format, `/replan-step`, `/review-plan-diff`, `/ship-plan`,
+  `/run-issues`, `/run-feedback`, `/address-feedback`, `/continue-plan`, `/run-epic` and `/triage-issues` change
+  as the template's release notes list; and the template's decision records ADR-0925 and ADR-0926 come with the
+  update (project-template
+  [ADR-0925](docs/decisions/project-template/0925-an-outside-plans-target-is-the-repository-that-holds-the-storys-files.md),
+  [ADR-0926](docs/decisions/project-template/0926-the-baseline-turns-off-approval-settings-that-block-every-merge-in-a-ruleset-of-the-owners.md)).
 
 ### Removed
 
@@ -422,6 +430,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `agents`: `.template/Publish-Release.ps1 -Notes` writes LF line endings on Windows and `-Find` skips a release a
   later commit reverted before it was tagged; the state script's `releasing` leaves out a version whose merge was
   reverted; the update's package lookups read `IsPackable` through MSBuild.
+- `agents`: `.template/Update-Project.ps1` reads a relative `-TemplateClone` and shows its help through `Get-Help`
+  again; `.template/apply-plan-step.mjs` fails on an edit in a shape the plan format doesn't give instead of
+  skipping it; `.template/check-markdown.mjs` passes a list item that links a decision record when its text goes
+  on below it; and `.template/Publish-Release.ps1` reads the repository's address again after a read fails
+  without a 4xx status.
 
 ## [0.3.1] - 2026-10-28
 
