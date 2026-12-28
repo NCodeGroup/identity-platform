@@ -15,8 +15,9 @@
 - `agents`: The project template moves from v0.238.0 to v0.245.0. The plan format, `/ship-plan`, `/finish-plan`,
   `/run-issues`, `/run-feedback`, `/review-plan-diff`, `/plan-fable` and the other planning and review commands
   change as the template's release notes list, and the template's decision records ADR-0947 to ADR-0957 come with
-  the update, under `docs/decisions/project-template/`. `.claude/settings.json` lets a stage start subagents three
-  levels deep, and the `plan-executor` subagent names the `sonnet` alias.
+  the update, under `docs/decisions/project-template/`. `.claude/settings.json` sets
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to 4, so the deepest stage, three levels below the session, starts its own
+  subagents, and the `plan-executor` subagent names the `sonnet` alias.
 
 ### Fixed
 
