@@ -70,7 +70,7 @@ resource "aws_iam_role" "this" {
   name                 = var.name
   description          = "Lets the workload that holds a certificate for ${var.certificate_common_name} use one KMS key through IAM Roles Anywhere."
   assume_role_policy   = data.aws_iam_policy_document.trust.json
-  max_session_duration = var.session_duration_seconds
+  max_session_duration = 3600
   tags                 = local.tags
 }
 

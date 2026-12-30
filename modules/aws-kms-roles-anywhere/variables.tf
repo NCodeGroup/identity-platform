@@ -40,7 +40,7 @@ variable "certificate_common_name" {
 }
 
 variable "encryption_context_key" {
-  description = "The one encryption-context key every request must carry; AWS KMS rejects a request that carries another."
+  description = "The one encryption-context key every request must carry; the role's policy allows a request only when its encryption context carries just this key."
   type        = string
   default     = "ncode-identity:root-context"
 
@@ -51,7 +51,7 @@ variable "encryption_context_key" {
 }
 
 variable "session_duration_seconds" {
-  description = "Lifetime of the credentials Roles Anywhere issues (900-3600 seconds)."
+  description = "Lifetime of the credentials the Roles Anywhere profile issues (900-3600 seconds); the role itself allows sessions up to 3600 seconds."
   type        = number
   default     = 3600
 

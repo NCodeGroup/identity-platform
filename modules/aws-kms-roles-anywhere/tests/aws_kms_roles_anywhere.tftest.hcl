@@ -42,7 +42,7 @@ run "trust_is_pinned_to_the_anchor_and_certificate_subject" {
 
   assert {
     condition     = toset(data.aws_iam_policy_document.trust.statement[0].actions) == toset(["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"])
-    error_message = "Roles Anywhere needs exactly AssumeRole, TagSession, and SetSourceIdentity."
+    error_message = "The trust policy must allow exactly AssumeRole, TagSession, and SetSourceIdentity."
   }
 
   assert {
@@ -143,4 +143,67 @@ run "rejects_a_session_longer_than_an_hour" {
   }
 
   expect_failures = [var.session_duration_seconds]
+}
+
+run "accepts_the_session_duration_edges" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 900
+  }
+
+  assert {
+    condition     = aws_rolesanywhere_profile.this.duration_seconds == 900 && aws_iam_role.this.max_session_duration == 3600
+    error_message = "The profile must take the shortest duration and the role must stay at one hour."
+  }
+}
+
+run "rejects_a_session_shorter_than_900_seconds" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 899
+  }
+
+  expect_failures = [var.session_duration_seconds]
+}
+
+run "rejects_a_session_of_3601_seconds" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 3601
+  }
+
+  expect_failures = [var.session_duration_seconds]
+}
+
+run "rejects_an_uppercase_name" {
+  command = plan
+
+  variables {
+    name = "Example-Lab"
+  }
+
+  expect_failures = [var.name]
+}
+
+run "rejects_an_invalid_encryption_context_key" {
+  command = plan
+
+  variables {
+    encryption_context_key = "not valid!"
+  }
+
+  expect_failures = [var.encryption_context_key]
+}
+
+run "rejects_an_unknown_data_classification" {
+  command = plan
+
+  variables {
+    data_classification = "secret"
+  }
+
+  expect_failures = [var.data_classification]
 }

@@ -70,8 +70,8 @@ module "root_key_access" {
 | workload\_ca\_certificate\_pem | PEM of the public certificate of the CA that signs the workload's client certificate. The trust anchor trusts exactly this CA. | `string` | n/a | yes |
 | certificate\_common\_name | Common name (CN) of the workload's client certificate. Only a certificate with this subject can assume the role. | `string` | `"ncode-identity-host"` | no |
 | data\_classification | Classification of the data the key protects. | `string` | `"restricted"` | no |
-| encryption\_context\_key | The one encryption-context key every request must carry; AWS KMS rejects a request that carries another. | `string` | `"ncode-identity:root-context"` | no |
-| session\_duration\_seconds | Lifetime of the credentials Roles Anywhere issues (900-3600 seconds). | `number` | `3600` | no |
+| encryption\_context\_key | The one encryption-context key every request must carry; the role's policy allows a request only when its encryption context carries just this key. | `string` | `"ncode-identity:root-context"` | no |
+| session\_duration\_seconds | Lifetime of the credentials the Roles Anywhere profile issues (900-3600 seconds); the role itself allows sessions up to 3600 seconds. | `number` | `3600` | no |
 | tags | Tags applied to every resource. | `map(string)` | `{}` | no |
 
 ## Outputs
