@@ -50,7 +50,14 @@ data "aws_iam_policy_document" "key_use" {
     actions   = ["kms:Encrypt", "kms:Decrypt"]
     resources = [var.key_arn]
 
-    # Every wrap or unwrap names the host's root context, so a call without it, or with extra context, is denied.
+    # ForAllValues is also true when the request carries no context, so a Null check requires the context to be present.
+    condition {
+      test     = "Null"
+      variable = "kms:EncryptionContextKeys"
+      values   = ["false"]
+    }
+
+    # With the context present, it may carry no key but the host's root context key.
     condition {
       test     = "ForAllValues:StringEquals"
       variable = "kms:EncryptionContextKeys"

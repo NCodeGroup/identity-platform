@@ -82,6 +82,14 @@ run "key_use_is_limited_to_one_key_and_the_root_context" {
     ]) == ["ncode-identity:root-context"]
     error_message = "Every request must be limited to the root encryption-context key."
   }
+
+  assert {
+    condition = flatten([
+      for c in data.aws_iam_policy_document.key_use.statement[0].condition : c.values
+      if c.variable == "kms:EncryptionContextKeys" && c.test == "Null"
+    ]) == ["false"]
+    error_message = "A request without an encryption context must be denied."
+  }
 }
 
 run "tags_merge_caller_tags" {
