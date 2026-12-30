@@ -70,6 +70,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [ADR-0920](docs/decisions/project-template/0920-an-outside-plan-commits-in-its-targets-clone-and-lands-through-a-draft-pull-request.md)).
 - `ci`: `.github/workflows/code-review-pin.yml` comes with the update. Its `Code review pin` job loads the NCode Review release that `code-review.yml` pins, before a pull request that moves the pin merges, so a release whose action file doesn't load can't merge itself (project-template [ADR-0944](docs/decisions/project-template/0944-a-pin-update-of-ncode-review-loads-the-release-before-it-merges.md)). The merge gate requires the job once the project template's `tools/Set-RepositoryBaseline.ps1 -Repo NCodeGroup/identity-platform` runs for this repository after this update merges.
 - `agents`: A plan can hold its pull request for a person's check with a `- Hold:` line under its Decisions; no run lands such a pull request under `merge: auto` (project-template [ADR-0943](docs/decisions/project-template/0943-a-plan-can-hold-its-pull-request-for-a-persons-check.md)).
+- `agents`: `.github/copilot/settings.json` starts Copilot CLI on the Sonnet model without a `/model` step and adds
+  no `Co-authored-by: Copilot` trailer (project-template
+  [ADR-0947](docs/decisions/project-template/0947-coordinators-stay-thin-stages-run-in-fresh-contexts-and-code-does-the-mechanics-and-the-waiting.md),
+  [ADR-0948](docs/decisions/project-template/0948-copilot-clis-co-author-trailer-stays-off-too.md)).
+- `agents`: `.template/watch-pull-requests.mjs` waits on pull requests and on a commit's Actions runs with no model
+  turns, so `/run-issues`, `/run-feedback`, `/run-epic` and `/ship-plan` spend a turn only when something happens.
+- `agents`: A Claude Code command longer than one read is split into `.claude/commands/<command>.md` and
+  `.claude/command-parts/<command>/` (project-template
+  [ADR-0953](docs/decisions/project-template/0953-a-claude-code-command-longer-than-one-read-is-split-as-a-skill-is.md)).
+- `aws-kms-roles-anywhere`: IAM Roles Anywhere access to one KMS key for a workload outside AWS: a trust anchor for the
+  workload CA, a profile, and a role that can only encrypt and decrypt with the key and the `ncode-identity:root-context`
+  encryption-context key; outputs the ARNs the `ncode-identity-host` chart takes
+  ([NCodeGroup/identity#177](https://github.com/NCodeGroup/identity/issues/177)).
 
 ### Changed
 
@@ -406,6 +419,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [ADR-0925](docs/decisions/project-template/0925-an-outside-plans-target-is-the-repository-that-holds-the-storys-files.md),
   [ADR-0926](docs/decisions/project-template/0926-the-baseline-turns-off-approval-settings-that-block-every-merge-in-a-ruleset-of-the-owners.md)).
 - `agents`: The project template moves from v0.234.0 to v0.238.0. The plan format, `/ship-plan`, `/run-issues`, `/run-feedback`, `/review-plan-diff`, `/run-epic` and the other planning and review commands change as the template's release notes list. The template's decision records ADR-0927 to ADR-0946 come with the update, under `docs/decisions/project-template/`.
+- `agents`: The project template moves from v0.238.0 to v0.245.0. The plan format, `/ship-plan`, `/finish-plan`,
+  `/run-issues`, `/run-feedback`, `/review-plan-diff`, `/plan-fable` and the other planning and review commands
+  change as the template's release notes list, and the template's decision records ADR-0947 to ADR-0957 come with
+  the update, under `docs/decisions/project-template/`. `.claude/settings.json` sets
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to 4, so the deepest stage, three levels below the session, starts its own
+  subagents, and the `plan-executor` subagent names the `sonnet` alias.
 
 ### Removed
 
@@ -439,6 +458,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   on below it; and `.template/Publish-Release.ps1` reads the repository's address again after a read fails
   without a 4xx status.
 - `agents`: `.template/apply-plan-step.mjs` fails an edit whose verb is in lower case instead of skipping it, and `.template/check-default-branch.mjs` asks the remote for the default branch in a clone with no `origin/HEAD`.
+- `ci`: `.github/workflows/code-review-pin.yml` passes actionlint.
+- `agents`: A review whose reviewer failed counts as no review, a push run cancelled before it started stops
+  nothing once a later run replaced it, and `Get-PlanState.ps1` reads a release tag another plan's merge took as
+  absent (project-template
+  [ADR-0955](docs/decisions/project-template/0955-a-push-run-cancelled-before-it-started-stops-nothing-once-a-later-run-took-its-place.md),
+  [ADR-0957](docs/decisions/project-template/0957-a-review-whose-reviewer-failed-is-no-review.md)).
 
 ## [0.3.1] - 2026-10-28
 
