@@ -14,16 +14,19 @@ their own words.
 
 ## Instructions
 
-Read each file listed here. Claude Code imports each `@` file through [`CLAUDE.md`](CLAUDE.md); GitHub Copilot loads
-every `.github/instructions/*.instructions.md` file on its own. Where this repository's files and the template's differ,
-this repository's win.
+Read each file listed here. GitHub Copilot reads this file and loads every `.github/instructions/*.instructions.md` file
+on its own, by its `applyTo`. Claude Code reads this file and the template's instructions through
+[`.claude/rules/agents.md`](.claude/rules/agents.md), and each of this repository's own instruction files through a rule
+file of its own beside it. Name an instruction file here by its path, never with an `@`, which would load it twice; give
+a new one an `applyTo` and a rule file. Where this repository's files and the template's differ, this repository's win.
 
-- @.github/instructions/project-template.instructions.md — the plan-then-execute workflow and base conventions, from
+- `.github/instructions/project-template.instructions.md` — the plan-then-execute workflow and base conventions, from
   the [project template](https://github.com/NCodeGroup/project-template). Template updates replace it; never edit it.
-- @.github/instructions/identity-platform.instructions.md — posture, security defaults, the no-live-infrastructure
-  rule, where knowledge lives, commit attribution, and the pull-request protocol.
+- `.github/instructions/identity-platform.instructions.md` — posture, security defaults, the no-live-infrastructure
+  rule, where knowledge lives, commit attribution, and the pull-request protocol. `.claude/rules/identity-platform.md`
+  imports it.
 - `.github/instructions/opentofu.instructions.md` — OpenTofu conventions; read it before editing `*.tf` or
-  `*.tftest.hcl` files.
+  `*.tftest.hcl` files. `.claude/rules/opentofu.md` points Claude Code at it.
 - `docs/decisions/project-template/` — the project template's decision records; read the ones a change touches.
   The overrides under [Rules and conventions](#rules-and-conventions) take precedence.
 
@@ -35,7 +38,7 @@ this repository's win.
 | `live/<root>/`          | Roots for the platform's environments; `bootstrap` is applied by hand, `global` by CI                                                |
 | `.github/workflows/`    | `validate` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update` |
 | `.github/instructions/` | Scoped coding conventions, auto-applied by path                                                                                      |
-| `.claude/`              | Claude Code commands, hooks, `plan-executor` agent, and settings; template-owned except settings                                     |
+| `.claude/`              | Claude Code commands, hooks, rules, `plan-executor` agent, and settings; template-owned except settings and the project's rules      |
 | `.template/`            | Project-template scripts such as `Update-Project.ps1` and `Get-PlanState.ps1`; template-owned                                        |
 | `docs/`                 | `decisions/project-template/`: the template's decision records, template-owned; architecture, assurance and reply pages              |
 
