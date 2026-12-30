@@ -26,15 +26,16 @@ platform grows
 
 ### Components
 
-| Component                                        | Purpose                                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------- |
-| [`tags`](modules/tags)                           | The shared tags, rendered for each vendor                              |
-| [`aws-state-backend`](modules/aws-state-backend) | S3 bucket and KMS key for OpenTofu state                               |
-| [`aws-backup-bucket`](modules/aws-backup-bucket) | Object Lock bucket for database backups                                |
-| [`aws-kms-key`](modules/aws-kms-key)             | Customer-managed KMS key                                               |
-| [`aws-github-oidc`](modules/aws-github-oidc)     | IAM roles GitHub Actions assumes through OIDC                          |
-| [`cloudflare-zone`](modules/cloudflare-zone)     | DNS zone with DNSSEC, CAA, and DMARC                                   |
-| [`github-repository`](modules/github-repository) | Hardened repository: rulesets, Actions policy, deployment environments |
+| Component                                                  | Purpose                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`tags`](modules/tags)                                     | The shared tags, rendered for each vendor                              |
+| [`aws-state-backend`](modules/aws-state-backend)           | S3 bucket and KMS key for OpenTofu state                               |
+| [`aws-backup-bucket`](modules/aws-backup-bucket)           | Object Lock bucket for database backups                                |
+| [`aws-kms-key`](modules/aws-kms-key)                       | Customer-managed KMS key                                               |
+| [`aws-github-oidc`](modules/aws-github-oidc)               | IAM roles GitHub Actions assumes through OIDC                          |
+| [`aws-kms-roles-anywhere`](modules/aws-kms-roles-anywhere) | IAM Roles Anywhere access to one KMS key for a workload outside AWS    |
+| [`cloudflare-zone`](modules/cloudflare-zone)               | DNS zone with DNSSEC, CAA, and DMARC                                   |
+| [`github-repository`](modules/github-repository)           | Hardened repository: rulesets, Actions policy, deployment environments |
 
 ### Live roots
 
