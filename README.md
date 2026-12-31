@@ -91,7 +91,11 @@ and staging are tenants on production — those words never name a platform envi
   [`mirror-images`](.github/workflows/mirror-images.yml) workflow verifies and scans each one on every pull request that
   changes the list, and copies and signs it from `main`. A component that adds an image adds it to the list in the same
   pull request: `build/tests/mirror-images.tests.ps1` fails while a Kubernetes component names an image the list
-  doesn't hold.
+  doesn't hold. Renovate changes only the list, so each of its pull requests that moves an image a component pins says
+  in its notes which pins to move with it by hand: `external-secrets`' image tags, with its chart's digest for a new
+  controller, and `flux-bootstrap`'s `operator_version`, with the Flux controllers its manifests name. No custom manager
+  moves them, since the controller's image moves with its chart, and Flux's controllers with the operator's manifests,
+  which Renovate doesn't read.
 - **Releases.** The repository releases with one semantic version; release tags are immutable. Live roots consume
   components only by released version — `git::https://github.com/NCodeGroup/identity-platform.git//modules/<name>?ref=vX.Y.Z`
   — and CI rejects local paths there (the member rule,
