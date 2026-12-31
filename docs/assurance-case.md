@@ -52,8 +52,9 @@ the repository is public on purpose, so the platform's security must not depend 
   before it is deleted. The backup bucket (`modules/aws-backup-bucket`) locks each object in Object Lock's compliance
   mode, so no credential can delete a backup before its retention ends; it uses S3-managed encryption, so a KMS key
   scheduled for deletion can't make locked backups unreadable; and it offers the backup job a write-only policy that
-  can add objects but never read, list or delete one, or lengthen its retention. A lifecycle rule deletes each backup
-  once its 14-day retention ends, and the bucket keeps no other copy, so no backup outlives that bound
+  can add objects but never read, list or delete one, or lengthen its retention. A lifecycle rule hides each backup
+  behind a delete marker once its 14-day retention ends and deletes its version a day later, and the bucket keeps no
+  other copy, so no backup outlives that bound by more than a day
   ([ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **R7.** The platform's zone is signed, and its mail is receive-only. `modules/cloudflare-zone` turns DNSSEC on,
   publishes CAA records that name only the configured certificate authorities, for wildcard names too, with an `iodef`

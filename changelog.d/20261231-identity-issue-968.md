@@ -42,11 +42,12 @@
 
 ### Changed
 
-- `aws-backup-bucket`: **Breaking:** The bucket keeps each backup for `default_retention_days`, 14 by default, and no
-  longer: a lifecycle rule deletes each object under `prefix` once its Object Lock retention ends, the monthly tier
-  and its archive copy are gone, and the writer can no longer lengthen an object's retention. Rename `daily_prefix` to
-  `prefix`, and drop `daily_expiration_days`, `monthly_prefix`, `monthly_archive_after_days` and
-  `monthly_expiration_days` ([NCodeGroup/identity#1278](https://github.com/NCodeGroup/identity/issues/1278),
+- `aws-backup-bucket`: **Breaking:** The bucket keeps each backup for `default_retention_days`, 14 by default, and a day
+  more at most: a lifecycle rule hides each object under `prefix` behind a delete marker once its Object Lock retention
+  ends and deletes its version a day later, the monthly tier and its archive copy are gone, and the writer can no longer
+  lengthen an object's retention. Rename `daily_prefix` to `prefix`, and drop `daily_expiration_days`, `monthly_prefix`,
+  `monthly_archive_after_days` and `monthly_expiration_days`
+  ([NCodeGroup/identity#1278](https://github.com/NCodeGroup/identity/issues/1278),
   [ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - `cloudflare-zone`: **Breaking:** A zone publishes a null MX record and an SPF record that authorizes no sender
   unless `receives_mail` is `true`; set it for a zone whose Email Routing receives mail

@@ -5,8 +5,9 @@ alter before its retention ends.
 
 - **Object Lock in compliance mode:** every object version is locked for `default_retention_days` from upload. Compliance
   mode can't be shortened or removed by any principal.
-- **One bound for every backup:** a lifecycle rule deletes each object under `prefix` once its retention ends, and the
-  bucket keeps no monthly or archive copy, so no backup outlives `default_retention_days`, 14 by default
+- **One bound for every backup:** once an object's retention ends, a lifecycle rule hides it behind a delete marker and
+  deletes its version a day later, and the bucket keeps no monthly or archive copy, so no backup outlives
+  `default_retention_days`, 14 by default, by more than a day
   ([ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **Encryption:** SSE-S3, deliberately not KMS — a KMS key can be scheduled for deletion, which would make locked
   backups unreadable. Encrypt dumps with `age` before upload so the bucket only ever holds ciphertext.

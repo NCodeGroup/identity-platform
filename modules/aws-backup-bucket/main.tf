@@ -79,7 +79,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   }
 }
 
-# Each dump is deleted once its retention ends, and no other copy is kept, so no backup outlives the bound (ADR-1557).
+# Each dump is hidden behind a delete marker once its retention ends and deleted a day later, and no other copy is kept,
+# so no backup outlives the bound by more than a day (ADR-1557).
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
