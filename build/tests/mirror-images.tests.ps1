@@ -173,16 +173,23 @@ Test-Case 'the list holds the Flux Operator flux-bootstrap installs' {
     Assert-Equal (($operator | ForEach-Object Tag) -join ',') "v$($match.Groups[1].Value)" "the operator's tags in the list"
 }
 
+# Each image a component's YAML names, as an image: value or as a repository: line with a tag: line below it at the same
+# indent, in either line ending.
+function Get-ImageReference([string]$Text) {
+    foreach ($match in [regex]::Matches($Text, '(?m)^[ ]*(?:-[ ]+)?image:[ ]*(?<reference>[^\s#]+)')) {
+        $match.Groups['reference'].Value
+    }
+
+    foreach ($match in [regex]::Matches($Text, '(?m)^(?<indent>[ ]*)repository:[ ]*(?<repository>\S+)[ ]*\r?\n\k<indent>tag:[ ]*(?<tag>\S+)')) {
+        "$($match.Groups['repository'].Value):$($match.Groups['tag'].Value)"
+    }
+}
+
 Test-Case 'every image a Kubernetes component names comes from the list' {
     $images = @(Read-MirrorImage $listPath)
     $references = foreach ($file in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'kubernetes/components') -Recurse -File -Filter '*.yaml') {
-        $text = Get-Content -Raw -LiteralPath $file.FullName
-        foreach ($match in [regex]::Matches($text, '(?m)^[ ]*(?:-[ ]+)?image:[ ]*(?<reference>[^\s#]+)')) {
-            [pscustomobject]@{ File = $file.Name; Reference = $match.Groups['reference'].Value }
-        }
-
-        foreach ($match in [regex]::Matches($text, '(?m)^(?<indent>[ ]*)repository:[ ]*(?<repository>\S+)[ ]*\n\k<indent>tag:[ ]*(?<tag>\S+)')) {
-            [pscustomobject]@{ File = $file.Name; Reference = "$($match.Groups['repository'].Value):$($match.Groups['tag'].Value)" }
+        foreach ($reference in Get-ImageReference (Get-Content -Raw -LiteralPath $file.FullName)) {
+            [pscustomobject]@{ File = $file.Name; Reference = $reference }
         }
     }
 
@@ -299,6 +306,11 @@ Test-Case 'the script exits non-zero and writes no matrix for a list it refuses'
     }
 
     Assert-Equal $run.Written.Count 0 'the number of lines written to GITHUB_OUTPUT'
+}
+
+Test-Case 'a repository and tag pair is read across CRLF line endings' {
+    $text = "image:`r`n  repository: ghcr.io/example/app`r`n  tag: v1.2.3@$digest`r`ncontainers:`r`n  - image: ghcr.io/example/tool:v2@$digest`r`n"
+    Assert-Equal ((Get-ImageReference $text) -join ',') "ghcr.io/example/tool:v2@$digest,ghcr.io/example/app:v1.2.3@$digest" 'the images read'
 }
 
 if ($failures -ne 0) {
