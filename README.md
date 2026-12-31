@@ -79,9 +79,9 @@ and staging are tenants on production — those words never name a platform envi
   Trivy's in `.trivy-version`; CI and the dev container install those versions, and the weekly
   [`tool-pins`](.github/workflows/tool-pins.yml) workflow reports each of these pins, and the dev container's own, that
   falls behind an upstream release at least seven days old, as it does the `mirror-images` workflow's cosign, Grype and
-  crane pins. Components declare provider version ranges whose floor is
-  the first release with every resource and attribute they use (check the provider's tagged sources, not just the
-  current docs); each live root pins exact providers in its committed `.terraform.lock.hcl`.
+  crane pins. Components declare provider version ranges whose floor is the first release with every resource and
+  attribute they use (check the provider's tagged sources, not just the current docs); each live root pins exact
+  providers in its committed `.terraform.lock.hcl`.
 - **Images.** Every third-party image a cluster runs comes from the platform's mirror,
   `ghcr.io/ncodegroup/mirror/<registry>/<repository>`, pinned by its publisher's digest, so each cluster's admission
   policy admits it
