@@ -10,6 +10,13 @@ reconciles everything else in the cluster from a release tag of a Git repository
   ([ADR-1133](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md)).
 - **Pinned operator:** the operator's charts and the manifests it installs Flux from are pinned to `operator_version`,
   and the Flux distribution to the `flux_version` range.
+- **Mirrored images:** with `image_mirror`, such as `ghcr.io/ncodegroup/mirror`, the operator's image and Flux's are
+  pulled from `<image_mirror>/<registry>/<repository>`, which the platform's `mirror-images` workflow fills and signs
+  ([ADR-1569](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1569-each-cluster-admits-only-signed-images-from-the-platforms-registry.md)).
+  Flux's distribution is named as the `upstream-alpine` variant, whose images the operator pins by their publishers'
+  digests and which it already picks for `ghcr.io/fluxcd`, so a mirror changes only where the images come from.
+  Before raising `operator_version`, add the operator's image and the Flux images its manifests artifact names for the
+  Flux version it installs to `.github/mirror-images.json`.
 - **Network policy:** Flux's controllers run behind the network policy the instance installs.
 - **Cluster settings:** `cluster_settings` is written to the `flux-system/cluster-settings` ConfigMap, which the
   cluster's Kustomizations read through `postBuild.substituteFrom`. It holds no secret: secrets reach a cluster through
@@ -69,6 +76,7 @@ The calling root configures the `helm` and `kubernetes` providers for the cluste
 | sync | The Git repository Flux reconciles the cluster from: its `https://` URL, a release tag ref such as `refs/tags/v1.2.3`, the path of the cluster's Kustomization in it, and how often to check it. | ```object({ url = string ref = string path = string interval = optional(string, "5m") })``` | n/a | yes |
 | cluster\_settings | Values the cluster's Kustomizations substitute through `postBuild.substituteFrom`, written to the `flux-system/cluster-settings` ConfigMap. Never a secret. | `map(string)` | `{}` | no |
 | flux\_version | Flux distribution the operator installs, as a semver range such as `2.10.x`. | `string` | `"2.10.x"` | no |
+| image\_mirror | Registry path that mirrors the operator's and Flux's images as `<image_mirror>/<registry>/<repository>`, such as `ghcr.io/ncodegroup/mirror`, or null to pull them from their publishers' registries. | `string` | `null` | no |
 | operator\_version | Version of the Flux Operator, its charts and its manifests artifact. | `string` | `"0.65.0"` | no |
 
 ## Outputs

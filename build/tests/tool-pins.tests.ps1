@@ -42,10 +42,35 @@ function New-Release([string]$Tag, [string]$Published, [bool]$Prerelease = $fals
 
 Test-Case "the repository's pins are each read" {
     $pins = @(Get-ToolPin $repositoryRoot)
-    Assert-Equal (($pins | ForEach-Object Name) -join ',') 'OpenTofu,terraform-docs,Trivy,tenv,uv,pre-commit' 'the tools'
+    Assert-Equal (($pins | ForEach-Object Name) -join ',') 'OpenTofu,terraform-docs,Trivy,tenv,uv,pre-commit,cosign,Grype,crane' 'the tools'
     foreach ($pin in $pins) {
         if ($null -eq (ConvertTo-StableVersion $pin.Pinned)) {
             throw "$($pin.Name)'s pin '$($pin.Pinned)' is not a stable version"
+        }
+    }
+}
+
+Test-Case 'a workflow that pins a tool at two versions is refused' {
+    $root = Join-Path ([IO.Path]::GetTempPath()) "tool-pins-$([guid]::NewGuid().ToString('N'))"
+    try {
+        New-Item -ItemType Directory -Path (Join-Path $root '.github/workflows') | Out-Null
+        Set-Content -LiteralPath (Join-Path $root '.github/workflows/mirror-images.yml') -Value @('cosign-release: v3.1.7', 'cosign-release: v3.1.6')
+        $message = ''
+        try {
+            Get-WorkflowPin $root '.github/workflows/mirror-images.yml' 'cosign-release: (v[0-9.]+)' | Out-Null
+        }
+        catch {
+            $message = $_.Exception.Message
+        }
+
+        if (-not $message.Contains('names 2 versions')) {
+            throw "the error is '$message'"
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $root) {
+            Write-Warning "The test couldn't delete $root."
         }
     }
 }

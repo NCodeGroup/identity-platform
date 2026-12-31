@@ -80,7 +80,11 @@ check: it plans only a pull request that changes `live/` or its workflows, and a
 gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
 `production` approval guard what is applied.
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
-environments holds at most the plan role's read access, as ADR-1132 accepts.
+environments holds at most the plan role's read access, as ADR-1132 accepts, with one exception: `mirror-images`' `copy`
+job runs on `main` in no environment with `packages: write` and `id-token: write`, so it can push to
+`ghcr.io/ncodegroup/mirror/` and sign keyless under the identity each cluster's admission policy admits. It checks out
+no code and copies only the digests that `.github/mirror-images.json`, reviewed in a pull request, lists, but a
+compromised action or tool in that job could publish a signed image the clusters would admit.
 
 ## Threat Model
 
@@ -96,13 +100,13 @@ platform ([SECURITY.md](../SECURITY.md)).
 | A credential, state, plan or backup is committed or published | Yes | R1, and R4: the plan file leaves its job only encrypted, and the summary a plan job shows redacts every `sensitive` value |
 | A fork's pull request runs with cloud credentials | Yes | R8: no OIDC token for a fork, and a maintainer approves an outside contributor's runs first; R2: each role trusts exact subjects of this repository alone |
 | A leaked CI credential is reused later | Yes | R2: sessions last one hour; R3: Cloudflare tokens expire and rotate |
-| A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts; R8 pins every action by commit SHA; see [Security Reviews](#security-reviews) |
+| A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts, except `mirror-images`' `copy` job on `main`, whose `packages: write` and `id-token: write` let it push to the mirror and sign an image the admission policy admits; R8 pins every action by commit SHA, and that job checks crane's archive against a pinned SHA-256; see [Security Reviews](#security-reviews) |
 | A change reaches production without review | Yes | R5 |
 | State or a plan is read from S3 or the artifact store | Yes | R4: it needs both access to the object and `kms:Decrypt` on the state key |
 | State is lost, corrupted or rolled back | Yes | R4: versioning keeps 90 days of history; R6: the bucket can't be destroyed while protected |
 | Backups are deleted or encrypted for ransom | Yes | R6: Object Lock in compliance mode and a write-only writer |
 | A component changes under a live root, or a provider is swapped | Yes | R5: released, immutable tags and provider checksums |
-| An upstream action, provider or tool is compromised | Partly | R5 and R8: every one is pinned, and Dependabot moves a pin only after a seven-day cooldown in a reviewed pull request; a pinned version that was already malicious isn't caught |
+| An upstream action, provider or tool is compromised | Partly | R5 and R8: every one is pinned, and Dependabot, or Renovate for the mirror's images, moves a pin only after a seven-day cooldown in a reviewed pull request; a pinned version that was already malicious isn't caught |
 | The zone is hijacked, a certificate is mis-issued for it, or mail is spoofed from it | Yes | R7 |
 | An apply destroys a stateful resource | Yes | R6's guards make that plan fail, and R5 holds a `production` apply until its reviewer approves the plan |
 | A compromise of the lab reaches production | Yes | R3: the lab's role reaches only the lab's state and secrets |
@@ -144,11 +148,15 @@ platform ([SECURITY.md](../SECURITY.md)).
 - CWE-250, execution with unnecessary privileges: R3 and R8.
 - CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
 - CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, the
-  checksum `validate` verifies before it runs terraform-docs, and the checksums `build/Install-Tools.ps1` verifies
-  before it installs the dev container's tools.
+  checksum `validate` verifies before it runs terraform-docs, the checksums `build/Install-Tools.ps1` verifies
+  before it installs the dev container's tools, the SHA-256 that `mirror-images` pins for Grype's and crane's
+  release archives, and its check of each third-party image's publisher signature, keyless, where the list names
+  the signer.
 - CWE-829, inclusion of functionality from an untrusted control sphere: R5's member rule and immutable tags, and R8.
 - CWE-1395, dependency on a vulnerable third-party component: Dependabot's version and security updates for the
-  actions, the providers and the pre-commit hooks.
+  actions, the providers and the pre-commit hooks, and, for each third-party image a cluster runs, Renovate's
+  updates of `.github/mirror-images.json` and `mirror-images`' Grype scan, which fails on a fixed vulnerability of
+  high severity or above that a review didn't accept.
 
 ## Evidence
 
@@ -193,10 +201,12 @@ platform ([SECURITY.md](../SECURITY.md)).
   a new version (`.github/dependabot.yml`), past the three days
   [ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md) asks for. Dependabot proposes
   the updates for the actions, the live roots' providers and the pre-commit hooks, and each live root's
-  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. The pins no
-  Dependabot ecosystem reads, OpenTofu's, terraform-docs', Trivy's and the dev container's own, are checked each week
-  by the `tool-pins` workflow, which reports each one behind an upstream release past the same cooldown in its run's
-  summary, without failing the run.
+  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. Renovate, which
+  reads a tag and digest in a JSON list where Dependabot can't, proposes the updates of the third-party images that
+  `.github/mirror-images.json` lists, after the same seven days (`.github/renovate.json`). The pins no Dependabot
+  ecosystem reads, OpenTofu's, terraform-docs', Trivy's, the dev container's own and the `mirror-images` workflow's
+  cosign, Grype and crane, are checked each week by the `tool-pins` workflow, which reports each one behind an
+  upstream release past the same cooldown in its run's summary, without failing the run.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews

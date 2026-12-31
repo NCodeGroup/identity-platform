@@ -78,9 +78,27 @@ and staging are tenants on production — those words never name a platform envi
 - **Versions.** The OpenTofu version is pinned in `.opentofu-version`, terraform-docs' in `.terraform-docs-version` and
   Trivy's in `.trivy-version`; CI and the dev container install those versions, and the weekly
   [`tool-pins`](.github/workflows/tool-pins.yml) workflow reports each of these pins, and the dev container's own, that
-  falls behind an upstream release at least seven days old. Components declare provider version ranges whose floor is
-  the first release with every resource and attribute they use (check the provider's tagged sources, not just the
-  current docs); each live root pins exact providers in its committed `.terraform.lock.hcl`.
+  falls behind an upstream release at least seven days old, as it does the `mirror-images` workflow's cosign, Grype and
+  crane pins. Components declare provider version ranges whose floor is the first release with every resource and
+  attribute they use (check the provider's tagged sources, not just the current docs); each live root pins exact
+  providers in its committed `.terraform.lock.hcl`.
+- **Images.** Every third-party image a cluster runs comes from the platform's mirror,
+  `ghcr.io/ncodegroup/mirror/<registry>/<repository>`, pinned by its publisher's digest, so each cluster's admission
+  policy admits it
+  ([ADR-1569](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1569-each-cluster-admits-only-signed-images-from-the-platforms-registry.md)).
+  [`.github/mirror-images.json`](.github/mirror-images.json) lists each image with its tag, its digest, its publisher's
+  signer and the fixed vulnerabilities a review accepted in it; Renovate proposes each new tag and digest, and the
+  [`mirror-images`](.github/workflows/mirror-images.yml) workflow verifies and scans each one on every pull request that
+  changes the list, and copies and signs it from `main`. Its `copy` job runs unattended, in no protected environment:
+  its gate is the pull request that changes the list, which `main`'s ruleset requires and on which the `check` jobs
+  verify and scan each image, since a required reviewer would hold every run on `main`, which an agent's landing waits
+  for. A component that adds an image adds it to the list in the same pull request:
+  `build/tests/mirror-images.tests.ps1` fails while a Kubernetes component names an image the list
+  doesn't hold. Renovate changes only the list, so each of its pull requests that moves an image a component pins says
+  in its notes which pins to move with it by hand: `external-secrets`' image tags, with its chart's digest for a new
+  controller, and `flux-bootstrap`'s `operator_version`, with the Flux controllers its manifests name. No custom manager
+  moves them, since the controller's image moves with its chart, and Flux's controllers with the operator's manifests,
+  which Renovate doesn't read.
 - **Releases.** The repository releases with one semantic version; release tags are immutable. Live roots consume
   components only by released version — `git::https://github.com/NCodeGroup/identity-platform.git//modules/<name>?ref=vX.Y.Z`
   — and CI rejects local paths there (the member rule,
@@ -134,6 +152,7 @@ pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
 pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
 pwsh -NoProfile -File .\build\tests\tool-pins.tests.ps1
+pwsh -NoProfile -File .\build\tests\mirror-images.tests.ps1
 
 tofu fmt -check -recursive
 .\build\tofu-strict.ps1 -chdir=modules/tags init -backend=false

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate proposes each new tag and digest of the third-party images the mirror copies (ADR-1569 in NCodeGroup/Identity); Dependabot keeps every other dependency current.",
+  "enabledManagers": ["custom.regex"],
+  "minimumReleaseAge": "7 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Each image of the mirror's list, as <registry>/<repository>:<tag>@<digest>.",
+      "managerFilePatterns": ["/^\\.github/mirror-images\\.json$/"],
+      "matchStrings": ["\"image\": \"(?<depName>[^\"@:]+):(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Flux's controllers move together, as one Flux release.",
+      "matchPackageNames": ["ghcr.io/fluxcd/**"],
+      "groupName": "Flux controllers",
+      "prBodyNotes": ["Flux's controllers follow the Flux Operator: take this update only with the `operator_version` in `modules/flux-bootstrap/variables.tf` whose `flux-operator-manifests` artifact names these images for the Flux version `flux_version` resolves to."]
+    },
+    {
+      "description": "The controller's image moves with its chart, which Renovate doesn't read.",
+      "matchPackageNames": ["ghcr.io/external-secrets/external-secrets"],
+      "prBodyNotes": ["This updates only `.github/mirror-images.json`. Move the three image tags in `kubernetes/components/external-secrets/release.yaml` to the same tag and digest, and the chart's digest in its `repository.yaml` to the chart release of the same version: `build/tests/mirror-images.tests.ps1` fails until the component names an image the list holds."]
+    },
+    {
+      "description": "The credential helper's image is pinned in the component too.",
+      "matchPackageNames": ["public.ecr.aws/rolesanywhere/credential-helper"],
+      "prBodyNotes": ["This updates only `.github/mirror-images.json`. Move the `aws-signing-helper` image in `kubernetes/components/external-secrets/release.yaml` to the same tag and digest: `build/tests/mirror-images.tests.ps1` fails until the component names an image the list holds."]
+    },
+    {
+      "description": "flux-bootstrap pins the operator's version, which also decides Flux's images.",
+      "matchPackageNames": ["ghcr.io/controlplaneio-fluxcd/flux-operator"],
+      "prBodyNotes": ["This updates only `.github/mirror-images.json`. Raise `operator_version` in `modules/flux-bootstrap/variables.tf` to this version without its v, with the module's tests and README, and move the Flux controllers' entries to the images that this version's `flux-operator-manifests` artifact names for the Flux version `flux_version` resolves to: `build/tests/mirror-images.tests.ps1` fails until the list holds the operator `flux-bootstrap` installs."]
+    }
+  ]
+}
