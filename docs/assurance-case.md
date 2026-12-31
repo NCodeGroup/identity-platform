@@ -52,7 +52,9 @@ the repository is public on purpose, so the platform's security must not depend 
   before it is deleted. The backup bucket (`modules/aws-backup-bucket`) locks each object in Object Lock's compliance
   mode, so no credential can delete a backup before its retention ends; it uses S3-managed encryption, so a KMS key
   scheduled for deletion can't make locked backups unreadable; and it offers the backup job a write-only policy that
-  can add objects but never read, list or delete one.
+  can add objects but never read, list or delete one, or lengthen its retention. A lifecycle rule deletes each backup
+  once its 14-day retention ends, and the bucket keeps no other copy, so no backup outlives that bound
+  ([ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **R7.** The platform's zone is signed, and its mail is receive-only. `modules/cloudflare-zone` turns DNSSEC on,
   publishes CAA records that name only the configured certificate authorities, for wildcard names too, with an `iodef`
   address, turns Universal SSL off so Cloudflare adds no CAA records of its own, and publishes DMARC `p=reject` with
@@ -162,10 +164,10 @@ platform ([SECURITY.md](../SECURITY.md)).
   `environments_deploy_only_from_main` and `release_tags_are_immutable`, and `live/bootstrap`'s
   `only_production_requires_review`, which checks that the repository has only the `lab` and `production`
   environments (R5); the `protected_by_default` and `protection_follows_variable` runs and
-  `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode` (R6); `modules/cloudflare-zone`'s
-  `zone_is_signed_and_hardened` and `live/global`'s `every_alias_forwards_to_the_owner` and
-  `unknown_recipients_are_dropped` (R7); and `modules/github-repository`'s `repository_is_hardened` (R8). Each runs
-  in `validate`.
+  `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode`, `backups_expire_when_their_retention_ends` and
+  `writer_cannot_lengthen_retention` (R6); `modules/cloudflare-zone`'s `zone_is_signed_and_hardened` and
+  `live/global`'s `every_alias_forwards_to_the_owner` and `unknown_recipients_are_dropped` (R7); and
+  `modules/github-repository`'s `repository_is_hardened` (R8). Each runs in `validate`.
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
   else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
   request that adds a CodeQL alert at warning level or above, or a security alert of any severity
