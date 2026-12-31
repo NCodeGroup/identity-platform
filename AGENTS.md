@@ -37,7 +37,7 @@ a new one an `applyTo` and a rule file. Where this repository's files and the te
 | `modules/<component>/`  | One concern each, no platform-specific defaults, tested with mocked providers                                                        |
 | `kubernetes/`           | `components/<name>/`: in-cluster components Flux reconciles, one Kustomize directory each                                            |
 | `live/<root>/`          | Roots for the platform's environments; `bootstrap` is applied by hand, `global` by CI                                                |
-| `.github/workflows/`    | `validate` and its `Configuration scan` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update`, `tool-pins` |
+| `.github/workflows/`    | `validate` and its `Configuration scan` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update`, `tool-pins`, `mirror-images` (copies and signs third-party images) |
 | `.github/instructions/` | Scoped coding conventions, auto-applied by path                                                                                      |
 | `.claude/`              | Claude Code commands, hooks, rules, `plan-executor` agent, and settings; template-owned except settings and the project's rules      |
 | `.template/`            | Project-template scripts such as `Update-Project.ps1` and `Get-PlanState.ps1`; template-owned                                        |
@@ -77,6 +77,7 @@ pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
 pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
 pwsh -NoProfile -File .\build\tests\tool-pins.tests.ps1
+pwsh -NoProfile -File .\build\tests\mirror-images.tests.ps1
 
 tofu fmt -check -recursive
 
