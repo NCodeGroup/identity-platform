@@ -2,8 +2,9 @@ locals {
   namespace  = "flux-system"
   repository = "oci://ghcr.io/controlplaneio-fluxcd/charts"
 
-  # With a mirror, each image is pulled from <image_mirror>/<registry>/<repository> (ADR-1569); the variant names the
-  # upstream images, whose digests the operator's manifests pin, as a mirror of ghcr.io/fluxcd needs.
+  # With a mirror, each image is pulled from <image_mirror>/<registry>/<repository> (ADR-1569). The operator infers the
+  # variant only from its publishers' registries, and for ghcr.io/fluxcd it picks upstream-alpine, the upstream images
+  # whose digests its manifests pin; a mirror needs it named, and naming it changes nothing without one.
   image_prefix   = var.image_mirror == null ? "" : "${var.image_mirror}/"
   flux_registry  = "${local.image_prefix}ghcr.io/fluxcd"
   operator_image = "${local.image_prefix}ghcr.io/controlplaneio-fluxcd/flux-operator"

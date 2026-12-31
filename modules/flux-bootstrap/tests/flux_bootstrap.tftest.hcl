@@ -165,6 +165,11 @@ run "pulls_images_from_their_publishers_without_a_mirror" {
     condition     = yamldecode(helm_release.instance.values[0]).instance.distribution.registry == "ghcr.io/fluxcd" && yamldecode(helm_release.operator.values[0]).image.repository == "ghcr.io/controlplaneio-fluxcd/flux-operator"
     error_message = "Without a mirror, Flux and the operator must come from their publishers' registries."
   }
+
+  assert {
+    condition     = yamldecode(helm_release.instance.values[0]).instance.distribution.variant == "upstream-alpine"
+    error_message = "Without a mirror, Flux must be the upstream-alpine variant, which the operator picks for ghcr.io/fluxcd."
+  }
 }
 
 run "pulls_every_image_from_the_mirror" {

@@ -13,7 +13,8 @@ reconciles everything else in the cluster from a release tag of a Git repository
 - **Mirrored images:** with `image_mirror`, such as `ghcr.io/ncodegroup/mirror`, the operator's image and Flux's are
   pulled from `<image_mirror>/<registry>/<repository>`, which the platform's `mirror-images` workflow fills and signs
   ([ADR-1569](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1569-each-cluster-admits-only-signed-images-from-the-platforms-registry.md)).
-  Flux's distribution is the `upstream-alpine` variant, whose images the operator pins by their publishers' digests.
+  Flux's distribution is named as the `upstream-alpine` variant, whose images the operator pins by their publishers'
+  digests and which it already picks for `ghcr.io/fluxcd`, so a mirror changes only where the images come from.
   Before raising `operator_version`, add the operator's image and the Flux images its manifests artifact names for the
   Flux version it installs to `.github/mirror-images.json`.
 - **Network policy:** Flux's controllers run behind the network policy the instance installs.
