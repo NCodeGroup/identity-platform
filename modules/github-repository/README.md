@@ -11,7 +11,8 @@ rulesets, and deployment environments
 - **Actions:** only GitHub-owned, verified-creator, and explicitly allowed actions, each pinned to a full commit SHA;
   workflows get a read-only `GITHUB_TOKEN` and can't approve pull requests.
 - **Default branch ruleset:** no deletion or force push, linear history, pull requests required (with
-  `required_approvals`, stale reviews dismissed, conversations resolved), and `required_status_checks` passing.
+  `required_approvals`, stale reviews dismissed, conversations resolved), `required_status_checks` passing, and, for
+  each tool in `code_scanning_tools`, no new code scanning alert at the tool's thresholds.
 - **Release tags ruleset:** tags matching `release_tag_pattern` can't be deleted, moved, or force-pushed.
 - **Environments:** deploy only from `main`; admins can't bypass protection; `reviewers` must approve each deployment.
   Non-secret values (role ARNs, regions) go in environment or repository **variables** — there are no stored secrets.
@@ -95,6 +96,7 @@ import {
 | name | Repository name (without the owner). | `string` | n/a | yes |
 | allow\_auto\_merge | Let pull requests be set to merge on their own once everything the default branch ruleset requires has passed. | `bool` | `false` | no |
 | allowed\_actions\_patterns | Third-party actions allowed in addition to GitHub-owned and verified-creator actions, for example `opentofu/setup-opentofu@*`. Every action must still be pinned to a full commit SHA. | `list(string)` | `[]` | no |
+| code\_scanning\_tools | Code scanning tools, keyed by name such as `CodeQL`, whose new alerts block a pull request into the default branch: `alerts_threshold` is `none`, `errors`, `errors_and_warnings` or `all`, and `security_alerts_threshold` is `none`, `critical`, `high_or_higher`, `medium_or_higher` or `all`. Empty adds no code scanning rule; name only a tool that analyzes the repository, since the rule blocks a pull request until the tool reports on it. | ```map(object({ alerts_threshold = string security_alerts_threshold = string }))``` | `{}` | no |
 | deletion\_protection | Archive instead of delete on destroy, and block `tofu destroy` of this component. | `bool` | `true` | no |
 | environments | Deployment environments keyed by name. Only the default branch can deploy to them. `reviewers` are GitHub logins who must approve each deployment; `variables` are non-secret environment variables (role ARNs, regions, bucket names). | ```map(object({ reviewers = optional(list(string), []) prevent_self_review = optional(bool, false) wait_timer = optional(number, 0) variables = optional(map(string), {}) }))``` | `{}` | no |
 | homepage\_url | Website shown in the repository's About panel. | `string` | `null` | no |
