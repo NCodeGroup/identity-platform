@@ -61,6 +61,17 @@ merge, and [`live/bootstrap`](live/bootstrap) is applied by the owner.
    commit title, then **Why**, **Changes**, **Verified** and, for a change under `live/`, the expected deploy plan.
    `main` takes changes only through squash-merged pull requests: a maintainer merges yours once `validate` passes.
 
+## Commit Messages
+
+Write the first line of each commit as `type(scope): description`, as
+[Conventional Commits](https://www.conventionalcommits.org/) says: the type is one of `build`, `chore`, `ci`, `docs`,
+`feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`, and the line has at most 100 characters. The pull
+request's title follows the same rule, as the
+[pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests) says, and it becomes the
+squash commit's subject. `.githooks/commit-msg` checks the rule where `core.hooksPath` is `.githooks`; this repository
+leaves `core.hooksPath` unset for pre-commit, so the hook doesn't run here and review checks the first line instead
+([the decision that commit subjects and pull request titles follow Conventional Commits](docs/decisions/project-template/0978-commit-subjects-and-pull-request-titles-follow-conventional-commits.md)).
+
 ## Commit Attribution
 
 Commits record the people who wrote them, so avoid AI agent attribution: don't add a `Co-authored-by:` trailer naming
