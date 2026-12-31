@@ -203,4 +203,8 @@ jobs:
           New-Item -ItemType Directory -Path $anonymous | Out-Null
           $env:DOCKER_CONFIG = $anonymous
           cosign verify "$($env:TARGET)@$($env:DIGEST)" --certificate-identity $env:IDENTITY --certificate-oidc-issuer $env:ISSUER
-          if ($LASTEXITCODE) { "::warning title=Mirror package not public::$($env:TARGET) can't be read without a registry login: make it public on its package page, Package settings > Change visibility > Public, so every node pulls it without a credential (ADR-1569)." }
+          if ($LASTEXITCODE) {
+            "::warning title=Mirror package not public::$($env:TARGET) can't be read without a registry login: make it public on its package page, Package settings > Change visibility > Public, so every node pulls it without a credential (ADR-1569)."
+            # GitHub ends a pwsh step with exit $LASTEXITCODE, so the failed anonymous verify must not leave its code.
+            $global:LASTEXITCODE = 0
+          }
