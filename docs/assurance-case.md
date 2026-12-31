@@ -72,11 +72,12 @@ Users must not rely on what these requirements don't say. As of 2026-11-29, `mai
 the `validate` and `build-and-test` checks and CodeQL's code-scanning rule, but no approving review, so with one
 maintainer a change merges on that maintainer's judgment and NCode Review's, not a second person's review; the
 `production` environment's one required reviewer is that maintainer, who may approve their own deployment; and the
-`lab` environment has no reviewer. `live/bootstrap` declares the `validate` check alone and no code-scanning rule, so
-its next apply would drop the other two until
-[NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968) lands, and no check scans the OpenTofu
-configuration yet, which ADR-1132 asks for
-([NCodeGroup/identity#969](https://github.com/NCodeGroup/identity/issues/969)).
+`lab` environment has no reviewer. `live/bootstrap` declares the `validate` and `Configuration scan` checks and no
+code-scanning rule, so its next apply would drop `build-and-test` and the code-scanning rule until
+[NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968) lands. `deploy`'s plan is no required
+check: it plans only a pull request that changes `live/` or its workflows, and a fork's or Dependabot's pull request
+gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
+`production` approval guard what is applied.
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
 environments holds at most the plan role's read access, as ADR-1132 accepts.
 
@@ -154,9 +155,12 @@ platform ([SECURITY.md](../SECURITY.md)).
   merge queue: the agent-customization tests, the tests of `build/Install-Tools.ps1`, `tofu fmt`, the member rule,
   `init`, `validate` and `test` of every component and every live root with mocked providers through
   `build/tofu-strict.ps1`, which fails on a warning, and terraform-docs' check that each generated README is
-  current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the decision index and the agent
-  customizations. `deploy` plans each CI root on a pull request that changes `live/` or its workflows, and fails
-  its daily run when `main` and the platform have drifted apart.
+  current. `Configuration scan`, a job of `validate` that the ruleset requires too, runs Trivy, pinned in
+  `.trivy-version` and checked against its release's SHA-256, over the OpenTofu and Kubernetes configuration with the
+  checks built into that release, and fails on any finding, whatever its severity, that no `#trivy:ignore` comment
+  with its reason suppresses. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the decision index
+  and the agent customizations. `deploy` plans each CI root on a pull request that changes `live/` or its workflows,
+  and fails its daily run when `main` and the platform have drifted apart.
 - **Requirements under test:** `modules/aws-github-oidc`'s `trust_is_pinned_to_exact_immutable_subjects`,
   `sessions_must_name_their_run`, `rejects_wildcard_subjects` and `creates_provider_and_one_role_per_entry`, which
   checks the one-hour session (R2); `live/bootstrap`'s `ci_roles_are_least_privilege` and
