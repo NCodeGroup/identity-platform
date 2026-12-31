@@ -10,8 +10,9 @@
     `vscode` user, and puts every tool in `~/.local/bin`, which `devcontainer.json` puts on `PATH`. Each version has
     one source: `.opentofu-version`; `.terraform-docs-version`, which `validate.yml` and `copilot-setup-steps.yml`
     read too; `.trivy-version`, which `validate.yml` reads too; the gitleaks `rev` in `.pre-commit-config.yaml`, which
-    Dependabot moves; and the pins below for tenv, uv and pre-commit. Each archive is checked against the SHA-256 its release publishes before it is unpacked; tenv
-    checks OpenTofu's signature, and uv the Python it installs. tenv reads OpenTofu's releases through GitHub's API
+    Dependabot moves; and the pins below for tenv, uv and pre-commit. Each archive is checked against the SHA-256 its
+    release publishes before it is unpacked; tenv checks OpenTofu's signature, and uv the Python it installs. tenv
+    reads OpenTofu's releases through GitHub's API
     with the GITHUB_TOKEN a Codespace sets, when there is one. When core.hooksPath is set, it warns and leaves the
     pre-commit hooks uninstalled, since pre-commit refuses to install then. Dot-sourced, as
     `build/tests/install-tools.tests.ps1` does, it only defines its functions.
