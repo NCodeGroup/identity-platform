@@ -9,7 +9,7 @@ variable "bucket_name" {
 }
 
 variable "default_retention_days" {
-  description = "Object Lock (compliance mode) retention applied to every new object. Nobody — including the account root — can delete or overwrite an object before it expires."
+  description = "Object Lock (compliance mode) retention applied to every new object, and the age at which a lifecycle rule deletes it. Nobody — including the account root — can delete or overwrite an object before it expires."
   type        = number
   default     = 14
 
@@ -19,34 +19,15 @@ variable "default_retention_days" {
   }
 }
 
-variable "daily_prefix" {
-  description = "Key prefix for daily backups."
+variable "prefix" {
+  description = "Key prefix the nightly dumps are written under."
   type        = string
   default     = "daily/"
-}
 
-variable "daily_expiration_days" {
-  description = "Days after which daily backups expire. Must be greater than default_retention_days."
-  type        = number
-  default     = 15
-}
-
-variable "monthly_prefix" {
-  description = "Key prefix for monthly backups. The writer sets a longer per-object retention on these."
-  type        = string
-  default     = "monthly/"
-}
-
-variable "monthly_archive_after_days" {
-  description = "Days after which monthly backups move to the Glacier Deep Archive storage class."
-  type        = number
-  default     = 30
-}
-
-variable "monthly_expiration_days" {
-  description = "Days after which monthly backups expire."
-  type        = number
-  default     = 400
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]*/$", var.prefix))
+    error_message = "prefix must be one lowercase kebab-case segment ending in /, such as daily/."
+  }
 }
 
 variable "deletion_protection" {
