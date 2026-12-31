@@ -7,6 +7,9 @@ locals {
   })
 }
 
+# Access logs would need a bucket of their own: reading the state also needs kms:Decrypt on the state key, which
+# CloudTrail records.
+#trivy:ignore:AWS-0089
 resource "aws_s3_bucket" "this" {
   bucket        = var.bucket_name
   force_destroy = !var.deletion_protection

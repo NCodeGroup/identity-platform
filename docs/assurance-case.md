@@ -52,12 +52,16 @@ the repository is public on purpose, so the platform's security must not depend 
   before it is deleted. The backup bucket (`modules/aws-backup-bucket`) locks each object in Object Lock's compliance
   mode, so no credential can delete a backup before its retention ends; it uses S3-managed encryption, so a KMS key
   scheduled for deletion can't make locked backups unreadable; and it offers the backup job a write-only policy that
-  can add objects but never read, list or delete one.
+  can add objects but never read, list or delete one, or lengthen its retention. A lifecycle rule hides each backup
+  behind a delete marker once its 14-day retention ends and deletes its version a day later, and the bucket keeps no
+  other copy, so no backup outlives that bound by more than a day
+  ([ADR-1557](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **R7.** The platform's zone is signed, and its mail is receive-only. `modules/cloudflare-zone` turns DNSSEC on,
   publishes CAA records that name only the configured certificate authorities, for wildcard names too, with an `iodef`
-  address, turns Universal SSL off so Cloudflare adds no CAA records of its own, and publishes DMARC `p=reject` with
-  strict alignment for the apex and its subdomains. `live/global` forwards only the exact aliases it lists, without
-  plus-addressing, and drops all other mail.
+  address, turns Universal SSL off so Cloudflare adds no CAA records of its own, except on a zone that only redirects,
+  whose CAA records then name Cloudflare's CAs too, and publishes DMARC `p=reject` with strict alignment for the apex
+  and its subdomains. A zone that receives no mail publishes a null MX record and an SPF record that authorizes no
+  sender. `live/global` forwards only the exact aliases it lists, without plus-addressing, and drops all other mail.
 - **R8.** Workflows run with the least they need. The default workflow token only reads and can't approve a pull
   request; only selected actions run, each pinned by its full commit SHA, which the repository requires
   (`modules/github-repository`); every checkout keeps no credentials, except the one in `tag-release`'s tagging job,
@@ -69,11 +73,12 @@ Users must not rely on what these requirements don't say. As of 2026-11-29, `mai
 the `validate` and `build-and-test` checks and CodeQL's code-scanning rule, but no approving review, so with one
 maintainer a change merges on that maintainer's judgment and NCode Review's, not a second person's review; the
 `production` environment's one required reviewer is that maintainer, who may approve their own deployment; and the
-`lab` environment has no reviewer. `live/bootstrap` declares the `validate` check alone and no code-scanning rule, so
-its next apply would drop the other two until
-[NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968) lands, and no check scans the OpenTofu
-configuration yet, which ADR-1132 asks for
-([NCodeGroup/Identity#969](https://github.com/NCodeGroup/Identity/issues/969)).
+`lab` environment has no reviewer. `live/bootstrap` declares the `validate` and `Configuration scan` checks and no
+code-scanning rule, so its next apply would drop `build-and-test` and the code-scanning rule until
+[NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968) lands. `deploy`'s plan is no required
+check: it plans only a pull request that changes `live/` or its workflows, and a fork's or Dependabot's pull request
+gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
+`production` approval guard what is applied.
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
 environments holds at most the plan role's read access, as ADR-1132 accepts.
 
@@ -151,9 +156,12 @@ platform ([SECURITY.md](../SECURITY.md)).
   merge queue: the agent-customization tests, the tests of `build/Install-Tools.ps1`, `tofu fmt`, the member rule,
   `init`, `validate` and `test` of every component and every live root with mocked providers through
   `build/tofu-strict.ps1`, which fails on a warning, and terraform-docs' check that each generated README is
-  current. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the decision index and the agent
-  customizations. `deploy` plans each CI root on a pull request that changes `live/` or its workflows, and fails
-  its daily run when `main` and the platform have drifted apart.
+  current. `Configuration scan`, a job of `validate` that the ruleset requires too, runs Trivy, pinned in
+  `.trivy-version` and checked against its release's SHA-256, over the OpenTofu and Kubernetes configuration with the
+  checks built into that release, and fails on any finding, whatever its severity, that no `#trivy:ignore` comment
+  with its reason suppresses. `build-and-test` (`.github/workflows/ci.yml`), also required, checks the decision index
+  and the agent customizations. `deploy` plans each CI root on a pull request that changes `live/` or its workflows,
+  and fails its daily run when `main` and the platform have drifted apart.
 - **Requirements under test:** `modules/aws-github-oidc`'s `trust_is_pinned_to_exact_immutable_subjects`,
   `sessions_must_name_their_run`, `rejects_wildcard_subjects` and `creates_provider_and_one_role_per_entry`, which
   checks the one-hour session (R2); `live/bootstrap`'s `ci_roles_are_least_privilege` and
@@ -162,8 +170,9 @@ platform ([SECURITY.md](../SECURITY.md)).
   `environments_deploy_only_from_main` and `release_tags_are_immutable`, and `live/bootstrap`'s
   `only_production_requires_review`, which checks that the repository has only the `lab` and `production`
   environments (R5); the `protected_by_default` and `protection_follows_variable` runs and
-  `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode` (R6); `modules/cloudflare-zone`'s
-  `zone_is_signed_and_hardened` and `live/global`'s `every_alias_forwards_to_the_owner` and
+  `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode`, `backups_expire_when_their_retention_ends` and
+  `writer_cannot_lengthen_retention` (R6); `modules/cloudflare-zone`'s `zone_is_signed_and_hardened` and
+  `a_zone_without_mail_refuses_it`, and `live/global`'s `every_alias_forwards_to_the_owner` and
   `unknown_recipients_are_dropped` (R7); and `modules/github-repository`'s `repository_is_hardened` (R8). Each runs
   in `validate`.
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
@@ -184,7 +193,10 @@ platform ([SECURITY.md](../SECURITY.md)).
   a new version (`.github/dependabot.yml`), past the three days
   [ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md) asks for. Dependabot proposes
   the updates for the actions, the live roots' providers and the pre-commit hooks, and each live root's
-  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use.
+  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. The pins no
+  Dependabot ecosystem reads, OpenTofu's, terraform-docs', Trivy's and the dev container's own, are checked each week
+  by the `tool-pins` workflow, which reports each one behind an upstream release past the same cooldown in its run's
+  summary, without failing the run.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews

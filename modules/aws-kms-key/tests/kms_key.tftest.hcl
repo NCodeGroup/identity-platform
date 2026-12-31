@@ -1,4 +1,22 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_data "aws_partition" {
+    defaults = {
+      partition = "aws"
+    }
+  }
+
+  mock_data "aws_caller_identity" {
+    defaults = {
+      account_id = "123456789012"
+    }
+  }
+
+  mock_data "aws_iam_policy_document" {
+    defaults = {
+      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
+    }
+  }
+}
 
 variables {
   alias       = "example-secrets"
@@ -36,6 +54,22 @@ run "key_rotates_and_is_aliased" {
       aws_kms_key.this.tags["deletion_protection"] == "true"
     )
     error_message = "Component tags must merge over the caller's shared tags."
+  }
+}
+
+run "key_policy_lets_iam_policies_grant_access" {
+  command = plan
+
+  assert {
+    condition     = length(data.aws_iam_policy_document.key.statement) == 1 && data.aws_iam_policy_document.key.statement[0].actions == toset(["kms:*"])
+    error_message = "The key policy must hold only the statement that delegates access to IAM."
+  }
+
+  assert {
+    condition = toset(flatten([
+      for p in data.aws_iam_policy_document.key.statement[0].principals : p.identifiers if p.type == "AWS"
+    ])) == toset(["arn:aws:iam::123456789012:root"])
+    error_message = "The key policy must let the account's IAM policies grant access, so a role's IAM policy takes effect."
   }
 }
 

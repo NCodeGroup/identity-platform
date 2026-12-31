@@ -1,0 +1,23 @@
+# The controller's client certificate, which IAM Roles Anywhere trades for the session of the role that may assume the
+# cells' reader roles. The role trusts only this common name.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: external-secrets-aws-workload
+  namespace: external-secrets
+spec:
+  secretName: external-secrets-aws-workload
+  commonName: external-secrets
+  duration: 24h
+  renewBefore: 8h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: ${workload_ca_issuer}

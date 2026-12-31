@@ -1,0 +1,33 @@
+name: tool-pins
+
+# Every Monday, reports each tool pin that no Dependabot ecosystem reads (OpenTofu, terraform-docs, Trivy, tenv, uv and
+# pre-commit) and that is behind an upstream release at least seven days old. It reports in the run's summary and as
+# warnings and never fails on a pin, because a scheduled run that fails marks main broken whenever upstream releases,
+# and this repository keeps no issues of its own for it to open.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-pins
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Tool pins
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the pins with upstream releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./build/Get-ToolPinUpdate.ps1

@@ -21,7 +21,7 @@ module "repository" {
   topics       = ["infrastructure-as-code", "opentofu", "kubernetes", "flux", "gitops", "oidc"]
 
   allowed_actions_patterns = ["opentofu/setup-opentofu@*"]
-  required_status_checks   = ["validate"]
+  required_status_checks   = ["validate", "Configuration scan"]
   allow_auto_merge         = true
 
   variables = {

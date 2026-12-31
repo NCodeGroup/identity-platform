@@ -46,6 +46,23 @@ variable "caa_iodef" {
   }
 }
 
+variable "receives_mail" {
+  description = "Whether the domain receives mail, such as through Email Routing, which then manages its MX and SPF records. When false, the zone publishes a null MX record and an SPF record that authorizes no sender, so no mail is accepted for or sent from the domain."
+  type        = bool
+  default     = false
+}
+
+variable "redirect_url" {
+  description = "Origin, such as `https://example.com`, that the apex and `www.` redirect to with a 301, keeping the path and query string; null serves nothing. A redirecting zone turns Universal SSL on for its edge certificate and lists Cloudflare's certificate authorities in its CAA records."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.redirect_url == null || can(regex("^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.redirect_url))
+    error_message = "redirect_url must be an https:// origin with no path, such as https://example.com."
+  }
+}
+
 variable "dmarc_policy" {
   description = "DMARC policy for the apex (`none`, `quarantine`, or `reject`), or null to leave DMARC unmanaged."
   type        = string

@@ -5,13 +5,14 @@ alter before its retention ends.
 
 - **Object Lock in compliance mode:** every object version is locked for `default_retention_days` from upload. Compliance
   mode can't be shortened or removed by any principal.
-- **Retention tiers by prefix:** `daily/` objects expire after `daily_expiration_days`; `monthly/` objects move to
-  Glacier Deep Archive after `monthly_archive_after_days` and expire after `monthly_expiration_days`. Preconditions keep
-  every expiration longer than the lock.
+- **One bound for every backup:** once an object's retention ends, a lifecycle rule hides it behind a delete marker and
+  deletes its version a day later, and the bucket keeps no monthly or archive copy, so no backup outlives
+  `default_retention_days`, 14 by default, by more than a day
+  ([ADR-1557](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **Encryption:** SSE-S3, deliberately not KMS — a KMS key can be scheduled for deletion, which would make locked
   backups unreadable. Encrypt dumps with `age` before upload so the bucket only ever holds ciphertext.
-- **Writers get the least they need:** `writer_policy_json` grants only `PutObject`, `PutObjectRetention`, and
-  `AbortMultipartUpload` — no read, list, or delete.
+- **Writers get the least they need:** `writer_policy_json` grants only `PutObject` and `AbortMultipartUpload` under
+  `prefix` — no read, list, delete, or longer retention.
 - Versioned, public access blocked, object ownership enforced, TLS-only bucket policy, incomplete uploads aborted.
 
 ## Usage
@@ -70,13 +71,9 @@ resource "aws_iam_role_policy" "backup_writer" {
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | bucket\_name | Globally unique name of the S3 bucket that stores backups. | `string` | n/a | yes |
-| daily\_expiration\_days | Days after which daily backups expire. Must be greater than default\_retention\_days. | `number` | `15` | no |
-| daily\_prefix | Key prefix for daily backups. | `string` | `"daily/"` | no |
-| default\_retention\_days | Object Lock (compliance mode) retention applied to every new object. Nobody — including the account root — can delete or overwrite an object before it expires. | `number` | `14` | no |
+| default\_retention\_days | Object Lock (compliance mode) retention applied to every new object, and the age at which a lifecycle rule deletes it. Nobody — including the account root — can delete or overwrite an object before it expires. | `number` | `14` | no |
 | deletion\_protection | Protect the bucket from deletion: blocks `tofu destroy` of this component and disables force-destroy. Object Lock still keeps locked objects until their retention expires either way. | `bool` | `true` | no |
-| monthly\_archive\_after\_days | Days after which monthly backups move to the Glacier Deep Archive storage class. | `number` | `30` | no |
-| monthly\_expiration\_days | Days after which monthly backups expire. | `number` | `400` | no |
-| monthly\_prefix | Key prefix for monthly backups. The writer sets a longer per-object retention on these. | `string` | `"monthly/"` | no |
+| prefix | Key prefix the nightly dumps are written under. | `string` | `"daily/"` | no |
 | tags | Tags applied to every resource. | `map(string)` | `{}` | no |
 
 ## Outputs

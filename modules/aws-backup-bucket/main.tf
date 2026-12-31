@@ -7,6 +7,9 @@ locals {
   })
 }
 
+# Access logs would need a bucket of their own: no role but the account's administrators can read the backups, and
+# Object Lock keeps each one until its retention ends.
+#trivy:ignore:AWS-0089
 resource "aws_s3_bucket" "this" {
   bucket              = var.bucket_name
   object_lock_enabled = true
@@ -63,10 +66,11 @@ resource "aws_s3_bucket_object_lock_configuration" "this" {
   depends_on = [aws_s3_bucket_versioning.this]
 }
 
+# SSE-S3 on purpose: a KMS key can be scheduled for deletion, which would make locked backups unreadable.
+#trivy:ignore:AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
-  # SSE-S3 on purpose: a KMS key can be scheduled for deletion, which would make locked backups unreadable.
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -75,41 +79,22 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   }
 }
 
+# Each dump is hidden behind a delete marker once its retention ends and deleted a day later, and no other copy is kept,
+# so no backup outlives the bound by more than a day (ADR-1557).
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
   rule {
-    id     = "expire-daily"
+    id     = "expire-backups"
     status = "Enabled"
 
     filter {
-      prefix = var.daily_prefix
+      prefix = var.prefix
     }
 
+    # Expiring the current version adds a delete marker as the lock ends; the version itself goes a day later.
     expiration {
-      days = var.daily_expiration_days
-    }
-
-    noncurrent_version_expiration {
-      noncurrent_days = 1
-    }
-  }
-
-  rule {
-    id     = "archive-and-expire-monthly"
-    status = "Enabled"
-
-    filter {
-      prefix = var.monthly_prefix
-    }
-
-    transition {
-      days          = var.monthly_archive_after_days
-      storage_class = "DEEP_ARCHIVE"
-    }
-
-    expiration {
-      days = var.monthly_expiration_days
+      days = var.default_retention_days
     }
 
     noncurrent_version_expiration {
@@ -129,18 +114,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
   }
 
   depends_on = [aws_s3_bucket_versioning.this]
-
-  lifecycle {
-    precondition {
-      condition     = var.daily_expiration_days > var.default_retention_days
-      error_message = "daily_expiration_days must be greater than default_retention_days, or locked objects outlive their expiration."
-    }
-
-    precondition {
-      condition     = var.monthly_expiration_days > var.monthly_archive_after_days
-      error_message = "monthly_expiration_days must be greater than monthly_archive_after_days."
-    }
-  }
 }
 
 data "aws_iam_policy_document" "bucket" {
@@ -170,19 +143,15 @@ resource "aws_s3_bucket_policy" "this" {
   depends_on = [aws_s3_bucket_public_access_block.this]
 }
 
-# Write-only access for a backup job: it can add objects and lengthen retention, never read, list, or delete.
+# Write-only access for a backup job: it can add objects, never read, list, delete, or lengthen their retention.
 data "aws_iam_policy_document" "writer" {
   statement {
     sid    = "WriteBackups"
     effect = "Allow"
     actions = [
       "s3:PutObject",
-      "s3:PutObjectRetention",
       "s3:AbortMultipartUpload",
     ]
-    resources = [
-      "${aws_s3_bucket.this.arn}/${var.daily_prefix}*",
-      "${aws_s3_bucket.this.arn}/${var.monthly_prefix}*",
-    ]
+    resources = ["${aws_s3_bucket.this.arn}/${var.prefix}*"]
   }
 }

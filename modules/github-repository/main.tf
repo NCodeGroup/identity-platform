@@ -1,3 +1,5 @@
+# The platform's infrastructure code is public on purpose (ADR-1132), so `public` is the default visibility.
+#trivy:ignore:GIT-0001
 resource "github_repository" "this" {
   name         = var.name
   description  = var.description
@@ -95,20 +97,52 @@ resource "github_repository_ruleset" "default_branch" {
       required_approving_review_count   = var.required_approvals
       dismiss_stale_reviews_on_push     = true
       required_review_thread_resolution = true
+      require_last_push_approval        = var.require_last_push_approval
       allowed_merge_methods             = ["squash"]
+    }
+
+    dynamic "merge_queue" {
+      for_each = var.merge_queue == null ? [] : [var.merge_queue]
+
+      content {
+        merge_method                      = "SQUASH"
+        grouping_strategy                 = merge_queue.value.grouping_strategy
+        max_entries_to_build              = merge_queue.value.max_entries_to_build
+        max_entries_to_merge              = merge_queue.value.max_entries_to_merge
+        min_entries_to_merge              = merge_queue.value.min_entries_to_merge
+        min_entries_to_merge_wait_minutes = merge_queue.value.min_entries_to_merge_wait_minutes
+        check_response_timeout_minutes    = merge_queue.value.check_response_timeout_minutes
+      }
     }
 
     dynamic "required_status_checks" {
       for_each = length(var.required_status_checks) > 0 ? [1] : []
 
       content {
-        strict_required_status_checks_policy = true
+        strict_required_status_checks_policy = var.strict_required_status_checks
 
         dynamic "required_check" {
           for_each = toset(var.required_status_checks)
 
           content {
-            context = required_check.value
+            context        = required_check.value
+            integration_id = lookup(var.required_status_check_integrations, required_check.value, null)
+          }
+        }
+      }
+    }
+
+    dynamic "required_code_scanning" {
+      for_each = length(var.code_scanning_tools) > 0 ? [1] : []
+
+      content {
+        dynamic "required_code_scanning_tool" {
+          for_each = var.code_scanning_tools
+
+          content {
+            tool                      = required_code_scanning_tool.key
+            alerts_threshold          = required_code_scanning_tool.value.alerts_threshold
+            security_alerts_threshold = required_code_scanning_tool.value.security_alerts_threshold
           }
         }
       }

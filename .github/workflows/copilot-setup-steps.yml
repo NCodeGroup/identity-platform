@@ -15,11 +15,13 @@ on:
       - .github/workflows/copilot-setup-steps.yml
       - .opentofu-version
       - .terraform-docs-version
+      - .trivy-version
   pull_request:
     paths:
       - .github/workflows/copilot-setup-steps.yml
       - .opentofu-version
       - .terraform-docs-version
+      - .trivy-version
 
 # Read-only by default, so a job added later can't hold more without saying so.
 permissions:
@@ -39,7 +41,7 @@ jobs:
           persist-credentials: false
 
       # The tools AGENTS.md's local checks run, installed as validate.yml installs them, at the versions
-      # .opentofu-version and .terraform-docs-version name.
+      # .opentofu-version, .terraform-docs-version and .trivy-version name.
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version_file: .opentofu-version
@@ -58,4 +60,23 @@ jobs:
           gh release download "$TERRAFORM_DOCS_VERSION" --repo terraform-docs/terraform-docs --pattern "$archive" --pattern "terraform-docs-${TERRAFORM_DOCS_VERSION}.sha256sum"
           grep " ${archive}\$" "terraform-docs-${TERRAFORM_DOCS_VERSION}.sha256sum" | sha256sum --check --strict
           tar -xzf "$archive" terraform-docs
+          echo "$dir" >> "$GITHUB_PATH"
+
+      # Without a token: aquasecurity's IP allow list refuses the job's token from a GitHub-hosted runner, and its
+      # public release assets need none. The archive is checked against the release's checksums file below.
+      - name: Install Trivy
+        shell: bash
+        run: |
+          TRIVY_VERSION="$(tr -d '[:space:]' < .trivy-version)"
+          number="${TRIVY_VERSION#v}"
+          dir="$RUNNER_TEMP/trivy"
+          mkdir -p "$dir"
+          cd "$dir"
+          archive="trivy_${number}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}"
+          for file in "$archive" "trivy_${number}_checksums.txt"; do
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --output "$file" "$base/$file"
+          done
+          grep " ${archive}\$" "trivy_${number}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archive" trivy
           echo "$dir" >> "$GITHUB_PATH"
