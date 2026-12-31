@@ -252,6 +252,55 @@ Test-Case 'a list with no image is refused' {
     Assert-Refused @() 'lists no image'
 }
 
+# Runs build/Get-MirrorImage.ps1 as the workflow does, in a child pwsh whose GITHUB_OUTPUT names a new file, and returns
+# its exit code, the lines it printed and the lines it wrote to that file.
+function Invoke-MirrorScript([string]$Path) {
+    $output = Join-Path ([IO.Path]::GetTempPath()) "mirror-output-$([guid]::NewGuid().ToString('N'))"
+    $saved = $env:GITHUB_OUTPUT
+    try {
+        $env:GITHUB_OUTPUT = $output
+        $printed = @(pwsh -NoProfile -NonInteractive -File (Join-Path $buildDirectory 'Get-MirrorImage.ps1') -Path $Path 2>$null)
+        $code = $LASTEXITCODE
+        $written = @(if (Test-Path -LiteralPath $output) { Get-Content -LiteralPath $output })
+        [pscustomobject]@{ ExitCode = $code; Printed = $printed; Written = $written }
+    }
+    finally {
+        $env:GITHUB_OUTPUT = $saved
+        Remove-Item -LiteralPath $output -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Test-Case "the script writes the repository's list to GITHUB_OUTPUT as its matrix and exits 0" {
+    $run = Invoke-MirrorScript $listPath
+    Assert-Equal $run.ExitCode 0 'the exit code'
+    Assert-Equal $run.Written.Count 1 'the number of lines written to GITHUB_OUTPUT'
+    if (-not $run.Written[0].StartsWith('matrix=', [StringComparison]::Ordinal)) {
+        throw "the line written to GITHUB_OUTPUT is '$($run.Written[0])', not matrix=<json>"
+    }
+
+    $json = $run.Written[0].Substring('matrix='.Length)
+    $sources = @($json | ConvertFrom-Json | ForEach-Object Source)
+    Assert-Equal ($sources -join ',') ((@(Read-MirrorImage $listPath) | ForEach-Object Source) -join ',') 'the sources in the matrix'
+    Assert-Equal ($run.Printed -join "`n") $json 'the matrix the script printed'
+}
+
+Test-Case 'the script exits non-zero and writes no matrix for a list it refuses' {
+    $fixture = Join-Path ([IO.Path]::GetTempPath()) "mirror-images-$([guid]::NewGuid().ToString('N')).json"
+    try {
+        Set-Content -LiteralPath $fixture -Value (ConvertTo-Json -InputObject @{ images = @(New-Entry 'ghcr.io/example/app:v1.2.3') } -Depth 5)
+        $run = Invoke-MirrorScript $fixture
+    }
+    finally {
+        Remove-Item -LiteralPath $fixture -Force -ErrorAction SilentlyContinue
+    }
+
+    if ($run.ExitCode -eq 0) {
+        throw 'the script exited 0 for a list it refuses'
+    }
+
+    Assert-Equal $run.Written.Count 0 'the number of lines written to GITHUB_OUTPUT'
+}
+
 if ($failures -ne 0) {
     Write-Host "mirror-images: $failures test(s) FAILED"
     exit 1
