@@ -5,7 +5,8 @@
     Reports each tool pin that no Dependabot ecosystem reads and that is behind its upstream release.
 .DESCRIPTION
     Reads the pins of OpenTofu (`.opentofu-version`), terraform-docs (`.terraform-docs-version`), Trivy
-    (`.trivy-version`) and tenv, uv and pre-commit (`build/Install-Tools.ps1`), and each tool's GitHub releases through
+    (`.trivy-version`), tenv, uv and pre-commit (`build/Install-Tools.ps1`) and cosign, Grype and crane
+    (`.github/workflows/mirror-images.yml`), and each tool's GitHub releases through
     `gh api`, or without a token when an IP allow list refuses the job's token, as aquasecurity's does from a
     GitHub-hosted runner. A pin is behind when upstream has a newer stable release that is at least seven days old,
     the cooldown `.github/dependabot.yml` waits. Gitleaks is left out: Dependabot's pre-commit ecosystem moves its pin.
@@ -35,6 +36,22 @@ function Get-ToolPin([string]$Root) {
     [pscustomobject]@{ Name = 'tenv'; Repository = 'tofuutils/tenv'; Pinned = $version.Tenv; Source = 'build/Install-Tools.ps1' }
     [pscustomobject]@{ Name = 'uv'; Repository = 'astral-sh/uv'; Pinned = $version.Uv; Source = 'build/Install-Tools.ps1' }
     [pscustomobject]@{ Name = 'pre-commit'; Repository = 'pre-commit/pre-commit'; Pinned = $version.PreCommit; Source = 'build/Install-Tools.ps1' }
+    $mirror = '.github/workflows/mirror-images.yml'
+    [pscustomobject]@{ Name = 'cosign'; Repository = 'sigstore/cosign'; Pinned = (Get-WorkflowPin $Root $mirror 'cosign-release: (v[0-9.]+)'); Source = $mirror }
+    [pscustomobject]@{ Name = 'Grype'; Repository = 'anchore/grype'; Pinned = (Get-WorkflowPin $Root $mirror 'anchore/grype/releases/download/(v[0-9.]+)/'); Source = $mirror }
+    [pscustomobject]@{ Name = 'crane'; Repository = 'google/go-containerregistry'; Pinned = (Get-WorkflowPin $Root $mirror 'go-containerregistry/releases/download/(v[0-9.]+)/'); Source = $mirror }
+}
+
+# The one version a workflow pins where the pattern's first group matches it; it throws unless every match names the
+# same version, so a workflow that installs a tool twice can't hide a second pin from the check.
+function Get-WorkflowPin([string]$Root, [string]$Workflow, [string]$Pattern) {
+    $text = Get-Content -Raw -LiteralPath (Join-Path $Root $Workflow)
+    $versions = @([regex]::Matches($text, $Pattern) | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    if ($versions.Count -ne 1) {
+        throw "$Workflow names $($versions.Count) versions where '$Pattern' matches, not one: $($versions -join ', ')"
+    }
+
+    $versions[0]
 }
 
 # A stable version, with or without a leading v, or null for anything else, such as a prerelease.
