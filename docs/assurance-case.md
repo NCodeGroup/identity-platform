@@ -80,7 +80,11 @@ check: it plans only a pull request that changes `live/` or its workflows, and a
 gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
 `production` approval guard what is applied.
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
-environments holds at most the plan role's read access, as ADR-1132 accepts.
+environments holds at most the plan role's read access, as ADR-1132 accepts, with one exception: `mirror-images`' `copy`
+job runs on `main` in no environment with `packages: write` and `id-token: write`, so it can push to
+`ghcr.io/ncodegroup/mirror/` and sign keyless under the identity each cluster's admission policy admits. It checks out
+no code and copies only the digests that `.github/mirror-images.json`, reviewed in a pull request, lists, but a
+compromised action or tool in that job could publish a signed image the clusters would admit.
 
 ## Threat Model
 
@@ -96,7 +100,7 @@ platform ([SECURITY.md](../SECURITY.md)).
 | A credential, state, plan or backup is committed or published | Yes | R1, and R4: the plan file leaves its job only encrypted, and the summary a plan job shows redacts every `sensitive` value |
 | A fork's pull request runs with cloud credentials | Yes | R8: no OIDC token for a fork, and a maintainer approves an outside contributor's runs first; R2: each role trusts exact subjects of this repository alone |
 | A leaked CI credential is reused later | Yes | R2: sessions last one hour; R3: Cloudflare tokens expire and rotate |
-| A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts; R8 pins every action by commit SHA; see [Security Reviews](#security-reviews) |
+| A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts, except `mirror-images`' `copy` job on `main`, whose `packages: write` and `id-token: write` let it push to the mirror and sign an image the admission policy admits; R8 pins every action by commit SHA, and that job checks crane's archive against a pinned SHA-256; see [Security Reviews](#security-reviews) |
 | A change reaches production without review | Yes | R5 |
 | State or a plan is read from S3 or the artifact store | Yes | R4: it needs both access to the object and `kms:Decrypt` on the state key |
 | State is lost, corrupted or rolled back | Yes | R4: versioning keeps 90 days of history; R6: the bucket can't be destroyed while protected |
