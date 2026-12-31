@@ -192,7 +192,10 @@ platform ([SECURITY.md](../SECURITY.md)).
   a new version (`.github/dependabot.yml`), past the three days
   [ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md) asks for. Dependabot proposes
   the updates for the actions, the live roots' providers and the pre-commit hooks, and each live root's
-  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use.
+  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. The pins no
+  Dependabot ecosystem reads, OpenTofu's, terraform-docs', Trivy's and the dev container's own, are checked each week
+  by the `tool-pins` workflow, which reports each one behind an upstream release past the same cooldown in its run's
+  summary, without failing the run.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews
