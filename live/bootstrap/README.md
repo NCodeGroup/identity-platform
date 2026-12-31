@@ -109,7 +109,8 @@ guard keep safe.
 
 5. **Revoke** the Cloudflare bootstrap token and the GitHub token, and close the shell.
 
-The repository rulesets now require a pull request with a passing `validate` check for every change to `main`.
+The repository rulesets now require a pull request with passing `validate` and `Configuration scan` checks for every
+change to `main`.
 
 ## Later runs
 
