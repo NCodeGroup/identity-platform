@@ -128,3 +128,35 @@ jobs:
             kubectl kustomize "$dir" > /dev/null
             echo "::endgroup::"
           done
+
+  # The OpenTofu and Kubernetes configuration scan ADR-1132 asks for. Every finding fails it, whatever its severity,
+  # unless the code suppresses it with a trivy:ignore comment that says why. A check of its own, so the ruleset names it.
+  config-scan:
+    name: Configuration scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Trivy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TRIVY_VERSION="$(tr -d '[:space:]' < .trivy-version)"
+          number="${TRIVY_VERSION#v}"
+          dir="$RUNNER_TEMP/trivy"
+          mkdir -p "$dir"
+          cd "$dir"
+          archive="trivy_${number}_Linux-64bit.tar.gz"
+          gh release download "$TRIVY_VERSION" --repo aquasecurity/trivy --pattern "$archive" --pattern "trivy_${number}_checksums.txt"
+          grep " ${archive}\$" "trivy_${number}_checksums.txt" | sha256sum --check --strict
+          tar -xzf "$archive" trivy
+          echo "$dir" >> "$GITHUB_PATH"
+
+      # --skip-check-update uses the checks built into the pinned release, never a bundle fetched at run time.
+      - name: Scan the configuration
+        run: >-
+          trivy config --skip-check-update --tf-exclude-downloaded-modules
+          --misconfig-scanners terraform,kubernetes --exit-code 1 .
