@@ -38,6 +38,14 @@ $digest = 'sha256:' + ('ab' * 32)
 $identity = '^https://github\.com/example/.+$'
 $issuer = 'https://token.actions.githubusercontent.com'
 
+# Deletes a file or folder a case made, and warns with its path when it is still there, so none is left unseen.
+function Remove-TestPath([string]$Path) {
+    Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $Path) {
+        Write-Warning "The test couldn't delete $Path."
+    }
+}
+
 # The list written from these entries to a new file, read, and the file deleted.
 function Read-Fixture([object[]]$Entries) {
     $file = Join-Path ([IO.Path]::GetTempPath()) "mirror-images-$([guid]::NewGuid().ToString('N')).json"
@@ -46,7 +54,7 @@ function Read-Fixture([object[]]$Entries) {
         @(Read-MirrorImage $file)
     }
     finally {
-        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        Remove-TestPath $file
     }
 }
 
@@ -247,7 +255,7 @@ Test-Case 'a list that is not JSON is refused' {
         }
     }
     finally {
-        Remove-Item -LiteralPath $notJson -Force -ErrorAction SilentlyContinue
+        Remove-TestPath $notJson
     }
 
     if (-not $message.Contains("can't be read as JSON")) {
@@ -273,7 +281,7 @@ function Invoke-MirrorScript([string]$Path) {
     }
     finally {
         $env:GITHUB_OUTPUT = $saved
-        Remove-Item -LiteralPath $output -Force -ErrorAction SilentlyContinue
+        Remove-TestPath $output
     }
 }
 
@@ -298,7 +306,7 @@ Test-Case 'the script exits non-zero and writes no matrix for a list it refuses'
         $run = Invoke-MirrorScript $fixture
     }
     finally {
-        Remove-Item -LiteralPath $fixture -Force -ErrorAction SilentlyContinue
+        Remove-TestPath $fixture
     }
 
     if ($run.ExitCode -eq 0) {

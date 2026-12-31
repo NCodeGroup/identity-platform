@@ -69,6 +69,9 @@ Test-Case 'a workflow that pins a tool at two versions is refused' {
     }
     finally {
         Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $root) {
+            Write-Warning "The test couldn't delete $root."
+        }
     }
 }
 
