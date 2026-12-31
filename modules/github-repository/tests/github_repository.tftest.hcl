@@ -111,3 +111,48 @@ run "auto_merge_can_be_enabled" {
     error_message = "allow_auto_merge must turn on the repository's auto-merge."
   }
 }
+
+run "code_scanning_is_opt_in" {
+  command = plan
+
+  assert {
+    condition     = length(github_repository_ruleset.default_branch.rules[0].required_code_scanning) == 0
+    error_message = "The default branch ruleset must have no code scanning rule unless code_scanning_tools names a tool."
+  }
+}
+
+run "code_scanning_blocks_new_alerts" {
+  command = plan
+
+  variables {
+    code_scanning_tools = {
+      CodeQL = {
+        alerts_threshold          = "errors_and_warnings"
+        security_alerts_threshold = "all"
+      }
+    }
+  }
+
+  assert {
+    condition = [
+      for t in github_repository_ruleset.default_branch.rules[0].required_code_scanning[0].required_code_scanning_tool :
+      "${t.tool}:${t.alerts_threshold}:${t.security_alerts_threshold}"
+    ] == ["CodeQL:errors_and_warnings:all"]
+    error_message = "code_scanning_tools must block a pull request that adds an alert at the tool's thresholds."
+  }
+}
+
+run "rejects_an_unknown_alerts_threshold" {
+  command = plan
+
+  variables {
+    code_scanning_tools = {
+      CodeQL = {
+        alerts_threshold          = "warnings"
+        security_alerts_threshold = "all"
+      }
+    }
+  }
+
+  expect_failures = [var.code_scanning_tools]
+}

@@ -113,6 +113,22 @@ resource "github_repository_ruleset" "default_branch" {
         }
       }
     }
+
+    dynamic "required_code_scanning" {
+      for_each = length(var.code_scanning_tools) > 0 ? [1] : []
+
+      content {
+        dynamic "required_code_scanning_tool" {
+          for_each = var.code_scanning_tools
+
+          content {
+            tool                      = required_code_scanning_tool.key
+            alerts_threshold          = required_code_scanning_tool.value.alerts_threshold
+            security_alerts_threshold = required_code_scanning_tool.value.security_alerts_threshold
+          }
+        }
+      }
+    }
   }
 }
 
