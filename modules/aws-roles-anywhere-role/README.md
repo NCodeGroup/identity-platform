@@ -9,9 +9,10 @@ short-lived credentials for a role through an IAM Roles Anywhere trust anchor an
 - The role trusts only this trust anchor and only a certificate whose common name is `certificate_common_name`.
 - The role may do exactly what `policy_json` allows.
 - Sessions last at most an hour.
-- [`aws-kms-roles-anywhere`](../aws-kms-roles-anywhere) is the same shape for one KMS key; this component serves any
-  other workload, such as External Secrets Operator, whose policy only assumes the cells' reader roles, which the
-  `aws-ssm-secrets` component makes.
+- Every resource is tagged with `purpose` as its `role` and with `data_classification`.
+- [`aws-kms-roles-anywhere`](../aws-kms-roles-anywhere) calls this component with a policy for one KMS key; other
+  workloads call it directly, such as External Secrets Operator, whose policy only assumes the cells' reader roles,
+  which the `aws-ssm-secrets` component makes.
 
 ## Usage
 
@@ -66,6 +67,8 @@ module "external_secrets_identity" {
 | name | Name of the IAM role, the Roles Anywhere trust anchor, and the Roles Anywhere profile (for example `example-lab-external-secrets`). | `string` | n/a | yes |
 | policy\_json | IAM policy of the role: everything the workload may do. | `string` | n/a | yes |
 | workload\_ca\_certificate\_pem | PEM of the public certificate of the CA that signs the workload's client certificate. The trust anchor trusts exactly this CA. | `string` | n/a | yes |
+| data\_classification | Classification of the data the role reaches, used as the `data_classification` tag of every resource. | `string` | `"internal"` | no |
+| purpose | Purpose of the role, used as the `role` tag of every resource (for example `root-key-access`). | `string` | `"workload-identity"` | no |
 | session\_duration\_seconds | Lifetime of the credentials the Roles Anywhere profile issues (900-3600 seconds); the role itself allows sessions up to 3600 seconds. | `number` | `3600` | no |
 | tags | Tags applied to every resource. | `map(string)` | `{}` | no |
 

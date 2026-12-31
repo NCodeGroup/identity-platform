@@ -14,6 +14,9 @@ gets short-lived credentials through an IAM Roles Anywhere trust anchor and prof
 - The key is not created here: create it with [`aws-kms-key`](../aws-kms-key) (role `secret-protection`, deletion
   protection on) and pass its ARN. Its deletion guard stays with the key, and its key policy lets IAM policies grant
   access, so the role's policy alone decides what the workload may do with the key.
+- The trust anchor, the role's trust and the profile come from
+  [`aws-roles-anywhere-role`](../aws-roles-anywhere-role), which this component calls with its key policy, purpose
+  `root-key-access` and `data_classification`, so the Roles Anywhere trust is written once.
 - The outputs are the `ncode-identity-host` chart's trust anchor, profile and role ARN values.
 
 ## Usage
@@ -51,16 +54,17 @@ module "root_key_access" {
 | ---- | ------- |
 | aws | >= 6.0, < 7.0 |
 
+## Modules
+
+| Name | Source | Version |
+| ---- | ------ | ------- |
+| role | ../aws-roles-anywhere-role | n/a |
+
 ## Resources
 
 | Name | Type |
 | ---- | ---- |
-| [aws_iam_role.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
-| [aws_iam_role_policy.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
-| [aws_rolesanywhere_profile.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rolesanywhere_profile) | resource |
-| [aws_rolesanywhere_trust_anchor.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/rolesanywhere_trust_anchor) | resource |
 | [aws_iam_policy_document.key_use](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
-| [aws_iam_policy_document.trust](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
 
 ## Inputs
 

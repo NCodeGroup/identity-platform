@@ -37,6 +37,11 @@ run "trust_is_pinned_to_the_anchor_and_certificate_subject" {
   command = plan
 
   assert {
+    condition     = toset(data.aws_iam_policy_document.trust.statement[0].actions) == toset(["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"])
+    error_message = "The trust policy must allow exactly AssumeRole, TagSession, and SetSourceIdentity."
+  }
+
+  assert {
     condition = flatten([
       for c in data.aws_iam_policy_document.trust.statement[0].condition : c.values
       if c.variable == "aws:PrincipalTag/x509Subject/CN" && c.test == "StringEquals"
@@ -70,9 +75,43 @@ run "tags_merge_caller_tags" {
   }
 
   assert {
-    condition     = aws_iam_role.this.tags["environment"] == "lab" && aws_iam_role.this.tags["component"] == "aws-roles-anywhere-role"
+    condition     = aws_iam_role.this.tags["environment"] == "lab" && aws_iam_role.this.tags["component"] == "aws-roles-anywhere-role" && aws_iam_role.this.tags["role"] == "workload-identity" && aws_iam_role.this.tags["data_classification"] == "internal"
     error_message = "Caller tags must merge with the component's tags."
   }
+}
+
+run "tags_carry_the_purpose_and_classification" {
+  command = plan
+
+  variables {
+    purpose             = "root-key-access"
+    data_classification = "restricted"
+  }
+
+  assert {
+    condition     = aws_iam_role.this.tags["role"] == "root-key-access" && aws_iam_role.this.tags["data_classification"] == "restricted" && aws_rolesanywhere_trust_anchor.this.tags["role"] == "root-key-access" && aws_rolesanywhere_profile.this.tags["data_classification"] == "restricted"
+    error_message = "Every resource must carry the purpose as its role tag and the given data classification."
+  }
+}
+
+run "rejects_an_uppercase_purpose" {
+  command = plan
+
+  variables {
+    purpose = "Root-Key"
+  }
+
+  expect_failures = [var.purpose]
+}
+
+run "rejects_an_unknown_data_classification" {
+  command = plan
+
+  variables {
+    data_classification = "secret"
+  }
+
+  expect_failures = [var.data_classification]
 }
 
 run "rejects_a_non_certificate_ca" {

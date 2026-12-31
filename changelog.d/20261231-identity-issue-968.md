@@ -23,6 +23,12 @@
 - `github-repository`: `code_scanning_tools` adds a code scanning rule to the `default-branch` ruleset that blocks a
   pull request adding an alert at each tool's thresholds; it adds none by default
   ([NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968)).
+- `github-repository`: `merge_queue` adds a squash merge queue to the `default-branch` ruleset,
+  `require_last_push_approval` requires the last push to a pull request to be approved by someone else,
+  `required_status_check_integrations` pins a required check to the app that must report it, such as GitHub Actions,
+  and `strict_required_status_checks = false` lets a pull request merge without being up to date with the default
+  branch; by default each leaves the ruleset as it is
+  ([NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968)).
 - `cloudflare-zone`: `redirect_url` redirects the apex and `www.` with a 301 to another origin, keeping the path and
   query string; such a zone turns Universal SSL on and lists Cloudflare's CAs in its CAA records
   ([NCodeGroup/identity#750](https://github.com/NCodeGroup/identity/issues/750)).

@@ -22,43 +22,8 @@ run "creates_trust_anchor_role_and_profile" {
   command = plan
 
   assert {
-    condition     = aws_rolesanywhere_trust_anchor.this.source[0].source_type == "CERTIFICATE_BUNDLE"
-    error_message = "The trust anchor must trust the workload CA's certificate."
-  }
-
-  assert {
-    condition     = aws_iam_role.this.name == "example-lab-root-key" && aws_iam_role.this.max_session_duration == 3600
-    error_message = "The role must be named for the deployment and default to one-hour sessions."
-  }
-
-  assert {
-    condition     = aws_rolesanywhere_profile.this.duration_seconds == 3600
-    error_message = "The profile must issue one-hour credentials by default."
-  }
-}
-
-run "trust_is_pinned_to_the_anchor_and_certificate_subject" {
-  command = plan
-
-  assert {
-    condition     = toset(data.aws_iam_policy_document.trust.statement[0].actions) == toset(["sts:AssumeRole", "sts:TagSession", "sts:SetSourceIdentity"])
-    error_message = "The trust policy must allow exactly AssumeRole, TagSession, and SetSourceIdentity."
-  }
-
-  assert {
-    condition = flatten([
-      for c in data.aws_iam_policy_document.trust.statement[0].condition : c.values
-      if c.variable == "aws:PrincipalTag/x509Subject/CN" && c.test == "StringEquals"
-    ]) == ["ncode-identity-host"]
-    error_message = "The role must trust only the host's certificate subject."
-  }
-
-  assert {
-    condition = length([
-      for c in data.aws_iam_policy_document.trust.statement[0].condition : c
-      if c.variable == "aws:SourceArn" && c.test == "ArnEquals"
-    ]) == 1
-    error_message = "The role must be pinned to its trust anchor with aws:SourceArn."
+    condition     = output.role_arn == "arn:aws:iam::123456789012:role/example-lab-root-key" && output.trust_anchor_arn != null && output.profile_arn != null
+    error_message = "The component must output the trust anchor, profile and role ARNs of its aws-roles-anywhere-role."
   }
 }
 
@@ -89,19 +54,6 @@ run "key_use_is_limited_to_one_key_and_the_root_context" {
       if c.variable == "kms:EncryptionContextKeys" && c.test == "Null"
     ]) == ["false"]
     error_message = "A request without an encryption context must be denied."
-  }
-}
-
-run "tags_merge_caller_tags" {
-  command = plan
-
-  variables {
-    tags = { environment = "lab" }
-  }
-
-  assert {
-    condition     = aws_iam_role.this.tags["environment"] == "lab" && aws_iam_role.this.tags["component"] == "aws-kms-roles-anywhere" && aws_iam_role.this.tags["data_classification"] == "restricted"
-    error_message = "Caller tags must merge with the component's tags."
   }
 }
 
@@ -153,8 +105,8 @@ run "accepts_the_session_duration_edges" {
   }
 
   assert {
-    condition     = aws_rolesanywhere_profile.this.duration_seconds == 900 && aws_iam_role.this.max_session_duration == 3600
-    error_message = "The profile must take the shortest duration and the role must stay at one hour."
+    condition     = output.profile_arn != null
+    error_message = "A 900-second session must be accepted."
   }
 }
 

@@ -49,6 +49,28 @@ variable "session_duration_seconds" {
   }
 }
 
+variable "purpose" {
+  description = "Purpose of the role, used as the `role` tag of every resource (for example `root-key-access`)."
+  type        = string
+  default     = "workload-identity"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,39}$", var.purpose))
+    error_message = "purpose must be lowercase kebab-case, at most 40 characters."
+  }
+}
+
+variable "data_classification" {
+  description = "Classification of the data the role reaches, used as the `data_classification` tag of every resource."
+  type        = string
+  default     = "internal"
+
+  validation {
+    condition     = contains(["public", "internal", "confidential", "restricted"], var.data_classification)
+    error_message = "data_classification must be public, internal, confidential, or restricted."
+  }
+}
+
 variable "tags" {
   description = "Tags applied to every resource."
   type        = map(string)

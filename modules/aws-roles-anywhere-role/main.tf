@@ -1,8 +1,8 @@
 locals {
   tags = merge(var.tags, {
     component           = "aws-roles-anywhere-role"
-    role                = "workload-identity"
-    data_classification = "internal"
+    role                = var.purpose
+    data_classification = var.data_classification
   })
 }
 
