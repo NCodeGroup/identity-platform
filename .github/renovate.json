@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate proposes each new tag and digest of the third-party images the mirror copies (ADR-1569 in NCodeGroup/Identity); Dependabot keeps every other dependency current.",
+  "enabledManagers": ["custom.regex"],
+  "minimumReleaseAge": "7 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Each image of the mirror's list, as <registry>/<repository>:<tag>@<digest>.",
+      "managerFilePatterns": ["/^\\.github/mirror-images\\.json$/"],
+      "matchStrings": ["\"image\": \"(?<depName>[^\"@:]+):(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[0-9a-f]{64})\""],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Flux's controllers move together, as one Flux release.",
+      "matchPackageNames": ["ghcr.io/fluxcd/**"],
+      "groupName": "Flux controllers"
+    }
+  ]
+}

@@ -133,6 +133,46 @@ Test-Case 'a key the script does not read is refused' {
     Assert-Refused @($entry) "keys this script doesn't read: platforms"
 }
 
+Test-Case "the repository's list reads" {
+    $images = @(Read-MirrorImage $listPath)
+    if ($images.Count -lt 1) {
+        throw 'the list holds no image'
+    }
+
+    foreach ($image in $images) {
+        if (-not $image.Target.StartsWith('ghcr.io/ncodegroup/mirror/', [StringComparison]::Ordinal)) {
+            throw "$($image.Source) is copied to $($image.Target), outside the mirror"
+        }
+    }
+}
+
+Test-Case "Renovate's pattern reads every image of the list" {
+    $renovate = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.github/renovate.json') | ConvertFrom-Json
+    $managers = @($renovate.customManagers)
+    Assert-Equal $managers.Count 1 'the number of custom managers'
+    Assert-Equal $managers[0].managerFilePatterns[0] '/^\.github/mirror-images\.json$/' 'the file pattern'
+    $found = [regex]::Matches((Get-Content -Raw -LiteralPath $listPath), $managers[0].matchStrings[0])
+    $images = @(Read-MirrorImage $listPath)
+    Assert-Equal $found.Count $images.Count 'the number of images the pattern reads'
+    for ($index = 0; $index -lt $images.Count; $index++) {
+        $match = $found[$index]
+        $source = "$($match.Groups['depName'].Value)@$($match.Groups['currentDigest'].Value)"
+        Assert-Equal $source $images[$index].Source "image $($index + 1) as Renovate reads it"
+        Assert-Equal $match.Groups['currentValue'].Value $images[$index].Tag "image $($index + 1)'s tag as Renovate reads it"
+    }
+}
+
+Test-Case 'the list holds the Flux Operator flux-bootstrap installs' {
+    $variables = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot 'modules/flux-bootstrap/variables.tf')
+    $match = [regex]::Match($variables, 'variable "operator_version" \{[^}]*?default\s*=\s*"([0-9.]+)"')
+    if (-not $match.Success) {
+        throw "modules/flux-bootstrap/variables.tf has no default operator_version"
+    }
+
+    $operator = @(Read-MirrorImage $listPath | Where-Object { $_.Target -ceq 'ghcr.io/ncodegroup/mirror/ghcr.io/controlplaneio-fluxcd/flux-operator' })
+    Assert-Equal (($operator | ForEach-Object Tag) -join ',') "v$($match.Groups[1].Value)" "the operator's tags in the list"
+}
+
 if ($failures -ne 0) {
     Write-Host "mirror-images: $failures test(s) FAILED"
     exit 1

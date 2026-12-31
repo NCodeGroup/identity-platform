@@ -1,0 +1,74 @@
+{
+  "images": [
+    {
+      "image": "ghcr.io/controlplaneio-fluxcd/flux-operator:v0.65.0@sha256:5621f0e4df2aa9864ca3419ab60a288d7ccc413d546e72d21eb29d037bc2c464",
+      "signer": {
+        "identity": "^https://github\\.com/controlplaneio-fluxcd/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      },
+      "accepted": {
+        "reason": "Fixed upstream, but present in v0.65.0, the Flux Operator flux-bootstrap pins; reviewed 2026-12-31.",
+        "vulnerabilities": ["GO-2026-7051"]
+      }
+    },
+    {
+      "image": "ghcr.io/fluxcd/source-controller:v1.10.3@sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d",
+      "signer": {
+        "identity": "^https://github\\.com/fluxcd/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      },
+      "accepted": {
+        "reason": "Fixed upstream, but present in Flux 2.10.2, the newest Flux, which flux-bootstrap installs; reviewed 2026-12-31.",
+        "vulnerabilities": ["CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-121482", "CVE-2026-124709", "CVE-2026-124747", "CVE-2026-140044", "CVE-2026-38753", "CVE-2026-38754", "CVE-2026-38755", "CVE-2026-4738", "CVE-2026-84786", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "GO-2026-7051"]
+      }
+    },
+    {
+      "image": "ghcr.io/fluxcd/kustomize-controller:v1.10.3@sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d",
+      "signer": {
+        "identity": "^https://github\\.com/fluxcd/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      },
+      "accepted": {
+        "reason": "Fixed upstream, but present in Flux 2.10.2, the newest Flux, which flux-bootstrap installs; reviewed 2026-12-31.",
+        "vulnerabilities": ["CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-119586", "CVE-2026-121482", "CVE-2026-124709", "CVE-2026-124747", "CVE-2026-140044", "CVE-2026-154739", "CVE-2026-154740", "CVE-2026-38753", "CVE-2026-38754", "CVE-2026-38755", "CVE-2026-4738", "CVE-2026-84786", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "GO-2026-7051"]
+      }
+    },
+    {
+      "image": "ghcr.io/fluxcd/helm-controller:v1.7.3@sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd",
+      "signer": {
+        "identity": "^https://github\\.com/fluxcd/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      },
+      "accepted": {
+        "reason": "Fixed upstream, but present in Flux 2.10.2, the newest Flux, which flux-bootstrap installs; reviewed 2026-12-31.",
+        "vulnerabilities": ["CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-121482", "CVE-2026-124709", "CVE-2026-124747", "CVE-2026-140044", "CVE-2026-38753", "CVE-2026-38754", "CVE-2026-38755", "CVE-2026-4738", "CVE-2026-84786", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "GO-2026-7051"]
+      }
+    },
+    {
+      "image": "ghcr.io/fluxcd/notification-controller:v1.10.2@sha256:74d21c931e072ab5ec8880f4b83a1cc3d243e530b20633183deea125a1069098",
+      "signer": {
+        "identity": "^https://github\\.com/fluxcd/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      },
+      "accepted": {
+        "reason": "Fixed upstream, but present in Flux 2.10.2, the newest Flux, which flux-bootstrap installs; reviewed 2026-12-31.",
+        "vulnerabilities": ["CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-121482", "CVE-2026-124709", "CVE-2026-124747", "CVE-2026-140044", "CVE-2026-38753", "CVE-2026-38754", "CVE-2026-38755", "CVE-2026-4738", "CVE-2026-84786", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "GO-2026-7051"]
+      }
+    },
+    {
+      "image": "ghcr.io/external-secrets/external-secrets:v3.0.0@sha256:2400b8eb28f4e58ddfba772facbe46bb8cffd0dae3c8d66a75bfe8744d1c2069",
+      "signer": {
+        "identity": "^https://github\\.com/external-secrets/.+$",
+        "issuer": "https://token.actions.githubusercontent.com"
+      }
+    },
+    {
+      "image": "public.ecr.aws/rolesanywhere/credential-helper:1.8.7-2026.12.11.17.54@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf",
+      "unverified": "AWS signs it with Notation through AWS Signer, whose check calls AWS with credentials this workflow doesn't hold.",
+      "accepted": {
+        "reason": "Fixed upstream, but present in 1.8.7-2026.12.11.17.54, AWS's newest image; reviewed 2026-12-31.",
+        "vulnerabilities": ["ALAS2023-2026-3597", "GO-2026-7051"]
+      }
+    }
+  ]
+}
