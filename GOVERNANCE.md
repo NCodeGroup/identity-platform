@@ -19,11 +19,11 @@ Everyone with write access submits only work they have the right to submit.
 
 - Day-to-day decisions are made in issues and pull requests. Anyone can comment; a maintainer decides.
 - A decision someone would otherwise re-argue is recorded as an architecture decision record in the library
-  repository's [`docs/decisions/`](https://github.com/NCodeGroup/identity/tree/main/docs/decisions), before or with
+  repository's [`docs/decisions/`](https://github.com/NCodeGroup/Identity/tree/main/docs/decisions), before or with
   the pull request that builds it: this repository records none of its own
-  ([ADR-1502](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)).
+  ([ADR-1502](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)).
   A change consumers can observe, such as a component's inputs or outputs or a live root's resources, starts as an
-  issue in [NCodeGroup/identity](https://github.com/NCodeGroup/identity/issues).
+  issue in [NCodeGroup/Identity](https://github.com/NCodeGroup/Identity/issues).
 - Where maintainers disagree, they discuss it on the issue; with no agreement, the change doesn't happen.
 
 ## Releases

@@ -7,7 +7,7 @@ user-facing summary.
 ## Security Requirements
 
 The requirements follow the guardrails of
-[ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md):
+[ADR-1132](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md):
 the repository is public on purpose, so the platform's security must not depend on hiding how it is built.
 
 - **R1.** The repository holds no credential, state, plan or backup. GitHub secret scanning with push protection is on
@@ -20,7 +20,7 @@ the repository is public on purpose, so the platform's security must not depend 
   `sts.amazonaws.com`, exact subjects in GitHub's immutable form, which names the owner and the repository by their
   numeric IDs, never a wildcard, and a session named `gh-<run_id>-<run_attempt>`, so CloudTrail ties every call to its
   workflow run
-  ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
+  ([ADR-1135](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
   Vendor tokens are SSM `SecureString` parameters, encrypted with a customer-managed KMS key and read at run time, and
   the job masks each value it reads.
 - **R3.** Each CI role holds only what its job needs (`live/bootstrap/ci_access.tf`). The `<name_prefix>-plan` role,
@@ -43,7 +43,7 @@ the repository is public on purpose, so the platform's security must not depend 
   `main` can deploy to; the `production` environment waits for its required reviewer, and no administrator can bypass
   it (`modules/github-repository`). The owner applies `live/bootstrap` by hand. A live root uses a component only at a
   released tag, which `validate` checks (the member rule,
-  [ADR-1133](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md))
+  [ADR-1133](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md))
   and the `release-tags` ruleset keeps from being moved or deleted, and each live root pins its providers' checksums
   in `.terraform.lock.hcl`, which `init -lockfile=readonly` holds it to.
 - **R6.** Stateful resources resist deletion, and backups can't be deleted early. Every stateful component takes
@@ -71,9 +71,9 @@ maintainer a change merges on that maintainer's judgment and NCode Review's, not
 `production` environment's one required reviewer is that maintainer, who may approve their own deployment; and the
 `lab` environment has no reviewer. `live/bootstrap` declares the `validate` check alone and no code-scanning rule, so
 its next apply would drop the other two until
-[NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968) lands, and no check scans the OpenTofu
+[NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968) lands, and no check scans the OpenTofu
 configuration yet, which ADR-1132 asks for
-([NCodeGroup/identity#969](https://github.com/NCodeGroup/identity/issues/969)).
+([NCodeGroup/Identity#969](https://github.com/NCodeGroup/Identity/issues/969)).
 No database runs yet, so no backup is written and no restore has been drilled. A workflow outside the protected
 environments holds at most the plan role's read access, as ADR-1132 accepts.
 
@@ -123,7 +123,7 @@ platform ([SECURITY.md](../SECURITY.md)).
   with a passphrase CI never holds.
 - **Open design:** the code, the workflows, the tests and the decisions are public, and nothing depends on hiding how
   the platform is built
-  ([ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md));
+  ([ADR-1132](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md));
   only credentials, state, plans, backups and personal data are kept out of the repository.
 
 ## Common Weaknesses Countered
