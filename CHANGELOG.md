@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
 - `agents`: `/audit-conventions`, in Claude Code, Copilot Chat and Copilot CLI, ranks where the code doesn't follow
@@ -88,6 +90,64 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [ADR-0972](docs/decisions/project-template/0972-a-repository-that-names-copilot-clis-model-names-its-context-tier-too.md)).
 - `agents`: `.claude/rules/opentofu.md` has Claude Code read the OpenTofu conventions before it edits a `.tf` or
   `.tftest.hcl` file.
+- `agents`: `.template/check-instructions.mjs`, which CI's `Markdown checks` job runs, fails when an instruction file
+  passes 65,000 characters or the instruction files an agent loads pass 160,000 (project-template
+  [ADR-0976](docs/decisions/project-template/0976-an-instruction-file-loads-with-the-files-its-rules-govern-within-a-size-limit.md)).
+- `agents`: `.githooks/commit-msg` refuses a commit whose first line isn't Conventional Commits where
+  `core.hooksPath` is `.githooks` (project-template
+  [ADR-0978](docs/decisions/project-template/0978-commit-subjects-and-pull-request-titles-follow-conventional-commits.md)).
+- `oci-oke`: An OCI OKE Basic cluster with the flannel overlay, its VCN and one node pool, for the lab: the API endpoint
+  is private, and only the workers and a session of the OCI Bastion, which admits `api_client_cidrs`, reach it; the
+  workers have no public address; and the public load balancer subnet admits only ports 80 and 443
+  ([NCodeGroup/Identity#1333](https://github.com/NCodeGroup/Identity/issues/1333),
+  [ADR-1521](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1521-the-hosted-platform-runs-production-on-akamai-lke-in-washington-dc-and-its-lab-on-oci-oke-basic-in-phoenix.md),
+  [ADR-1559](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1559-the-pipeline-reaches-the-lab-clusters-api-through-an-oci-bastion-session.md)).
+- `flux-bootstrap`: Installs the Flux Operator 0.65.0 and one FluxInstance that syncs a release tag of a Git
+  repository, and writes the `flux-system/cluster-settings` ConfigMap the cluster's Kustomizations substitute from
+  ([NCodeGroup/Identity#1333](https://github.com/NCodeGroup/Identity/issues/1333)).
+- `aws-ssm-secrets`: A cell's, or a cluster's, Parameter Store prefix, its own KMS key, the reader role a cluster's
+  External Secrets Operator assumes, which reads and decrypts only that prefix, and secrets OpenTofu generates and
+  writes through write-only arguments, so they are in neither the plan nor the state
+  ([NCodeGroup/Identity#927](https://github.com/NCodeGroup/Identity/issues/927),
+  [ADR-1526](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1526-the-platforms-cluster-secrets-reach-each-cluster-from-aws-parameter-store-through-external-secrets-operator.md)).
+- `aws-roles-anywhere-role`: An IAM Roles Anywhere trust anchor, role and profile for a workload outside AWS, with
+  the policy the caller gives ([NCodeGroup/Identity#927](https://github.com/NCodeGroup/Identity/issues/927)).
+- `external-secrets`: The in-cluster component `kubernetes/components/external-secrets`, External Secrets Operator
+  3.0.0 pinned by digest, whose controller reaches AWS through IAM Roles Anywhere with AWS's credential helper as a
+  native sidecar; `validate` builds every directory under `kubernetes/components/`
+  ([NCodeGroup/Identity#927](https://github.com/NCodeGroup/Identity/issues/927)).
+- `github-repository`: `code_scanning_tools` adds a code scanning rule to the `default-branch` ruleset that blocks a
+  pull request adding an alert at each tool's thresholds; it adds none by default
+  ([NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968)).
+- `github-repository`: `merge_queue` adds a squash merge queue to the `default-branch` ruleset,
+  `require_last_push_approval` requires the last push to a pull request to be approved by someone else,
+  `required_status_check_integrations` pins a required check to the app that must report it, such as GitHub Actions,
+  and `strict_required_status_checks = false` lets a pull request merge without being up to date with the default
+  branch; by default each leaves the ruleset as it is
+  ([NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968)).
+- `cloudflare-zone`: `redirect_url` redirects the apex and `www.` with a 301 to another origin, keeping the path and
+  query string; such a zone turns Universal SSL on and lists Cloudflare's CAs in its CAA records
+  ([NCodeGroup/Identity#750](https://github.com/NCodeGroup/Identity/issues/750)).
+- `ci`: The `Configuration scan` check, a job of `validate`, scans the OpenTofu and Kubernetes configuration with
+  Trivy, pinned in `.trivy-version` and checked against its release's SHA-256, and fails on every finding that no
+  `#trivy:ignore` comment suppresses with its reason; the dev container and the Copilot cloud agent install the same
+  Trivy ([NCodeGroup/Identity#969](https://github.com/NCodeGroup/Identity/issues/969)).
+- `ci`: The weekly `tool-pins` workflow reports, in its summary and as warnings, each pin of OpenTofu, terraform-docs,
+  Trivy, tenv, uv and pre-commit that is behind an upstream release at least seven days old, and never fails on one
+  ([NCodeGroup/Identity#985](https://github.com/NCodeGroup/Identity/issues/985)).
+- `ci`: The `mirror-images` workflow copies each third-party image that `.github/mirror-images.json` lists, with its
+  publisher's digest, to `ghcr.io/ncodegroup/mirror/<registry>/<repository>` and signs the copy keyless from `main`,
+  after it verifies the publisher's keyless signature where the list names its signer and scans the linux/amd64 and
+  linux/arm64 images with Grype, failing on a fixed vulnerability of high severity or above that the list doesn't
+  accept with a reason; a pull request that changes the list runs the same checks, Renovate proposes each new tag and
+  digest, and `validate` fails while a Kubernetes component names an image the list doesn't hold
+  ([#104](https://github.com/NCodeGroup/identity-platform/issues/104),
+  [ADR-1569](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1569-each-cluster-admits-only-signed-images-from-the-platforms-registry.md)).
+- `flux-bootstrap`: `image_mirror` pulls the Flux Operator's image and Flux's from a mirror that keeps each image as
+  `<image_mirror>/<registry>/<repository>`, such as `ghcr.io/ncodegroup/mirror`; Flux's distribution is named as the
+  `upstream-alpine` variant, whose images the operator pins by digest and which it already picks for `ghcr.io/fluxcd`,
+  so a caller without a mirror installs the same images
+  ([#104](https://github.com/NCodeGroup/identity-platform/issues/104)).
 
 ### Changed
 
@@ -439,6 +499,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [ADR-0970](docs/decisions/project-template/0970-each-agent-tool-loads-each-instruction-file-once.md)).
 - `ci`: `tag-release` queues every run instead of dropping a waiting one (project-template
   [ADR-0962](docs/decisions/project-template/0962-the-tag-workflow-queues-every-push-run.md)).
+- `agents`: The project template moves from v0.252.0 to v0.255.0. The planning, review, ship, run and feedback
+  commands change as the template's release notes list, and the template's decision records ADR-0971 and ADR-0973 to
+  ADR-0978 come with the update, under `docs/decisions/project-template/`.
+- `docs`: `CONTRIBUTING.md` says commits and pull request titles follow Conventional Commits.
+- `aws-backup-bucket`: **Breaking:** The bucket keeps each backup for `default_retention_days`, 14 by default, and a day
+  more at most: a lifecycle rule hides each object under `prefix` behind a delete marker once its Object Lock retention
+  ends and deletes its version a day later, the monthly tier and its archive copy are gone, and the writer can no longer
+  lengthen an object's retention. Rename `daily_prefix` to `prefix`, and drop `daily_expiration_days`, `monthly_prefix`,
+  `monthly_archive_after_days` and `monthly_expiration_days`
+  ([NCodeGroup/Identity#1278](https://github.com/NCodeGroup/Identity/issues/1278),
+  [ADR-1557](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
+- `cloudflare-zone`: **Breaking:** A zone publishes a null MX record and an SPF record that authorizes no sender
+  unless `receives_mail` is `true`; set it for a zone whose Email Routing receives mail
+  ([NCodeGroup/Identity#750](https://github.com/NCodeGroup/Identity/issues/750)).
+- `aws-kms-key`: The key policy is written out as AWS's default, which lets the account's IAM policies grant access to
+  the key, so a role's IAM policy, such as `aws-kms-roles-anywhere`'s, takes effect; a live key's plan shows no change
+  ([NCodeGroup/Identity#1352](https://github.com/NCodeGroup/Identity/issues/1352)).
+- `bootstrap`: The `default-branch` ruleset requires the `Configuration scan` check beside `validate`
+  ([NCodeGroup/Identity#969](https://github.com/NCodeGroup/Identity/issues/969)).
+- `external-secrets`: The controller, the webhook, the certificate controller and AWS's credential helper run from the
+  platform's mirror, each image pinned by its publisher's digest
+  ([#104](https://github.com/NCodeGroup/identity-platform/issues/104)).
+- `ci`: The weekly `tool-pins` workflow also reports the `mirror-images` workflow's cosign, Grype and crane pins
+  ([#104](https://github.com/NCodeGroup/identity-platform/issues/104)).
 
 ### Removed
 
@@ -533,7 +617,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `modules`: Every component requires OpenTofu 1.13 or later.
 - `modules`: Stateful components default to `deletion_protection = true`.
 
-[unreleased]: https://github.com/NCodeGroup/identity-platform/compare/v0.3.1...HEAD
+[unreleased]: https://github.com/NCodeGroup/identity-platform/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/NCodeGroup/identity-platform/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/NCodeGroup/identity-platform/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/NCodeGroup/identity-platform/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NCodeGroup/identity-platform/compare/v0.1.0...v0.2.0
