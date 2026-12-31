@@ -17,6 +17,7 @@ $versions = [ordered]@{
     OpenTofu      = '1.2.3'
     TerraformDocs = 'v0.1.0'
     Gitleaks      = 'v8.0.0'
+    Trivy         = 'v0.2.0'
     Tenv          = 'v4.0.0'
     Uv            = '0.1.0'
     PreCommit     = '4.0.0'
@@ -105,11 +106,13 @@ repos:
 '@
     Write-Fixture (Join-Path $fixture '.opentofu-version') "1.2.3`n"
     Write-Fixture (Join-Path $fixture '.terraform-docs-version') "v0.1.0`n"
+    Write-Fixture (Join-Path $fixture '.trivy-version') "v0.2.0`n"
     Write-Fixture (Join-Path $fixture '.pre-commit-config.yaml') $hooks
 
     $withoutRoot = Join-Path $root 'without-gitleaks'
     Write-Fixture (Join-Path $withoutRoot '.opentofu-version') "1.2.3`n"
     Write-Fixture (Join-Path $withoutRoot '.terraform-docs-version') "v0.1.0`n"
+    Write-Fixture (Join-Path $withoutRoot '.trivy-version') "v0.2.0`n"
     Write-Fixture (Join-Path $withoutRoot '.pre-commit-config.yaml') $withoutGitleaks
 
     Test-Case 'versions come from the version files and the gitleaks hook' {
@@ -117,6 +120,7 @@ repos:
         Assert-Equal $version.OpenTofu '1.2.3' 'OpenTofu'
         Assert-Equal $version.TerraformDocs 'v0.1.0' 'TerraformDocs'
         Assert-Equal $version.Gitleaks 'v8.0.0' 'Gitleaks'
+        Assert-Equal $version.Trivy 'v0.2.0' 'Trivy'
     }
 
     Test-Case 'a pre-commit config without the gitleaks repository fails' {
@@ -128,23 +132,27 @@ repos:
         Assert-Match $version.OpenTofu '^[0-9]+\.[0-9]+\.[0-9]+\z' 'OpenTofu'
         Assert-Match $version.TerraformDocs '^v[0-9]+\.[0-9]+\.[0-9]+\z' 'TerraformDocs'
         Assert-Match $version.Gitleaks '^v[0-9]+\.[0-9]+\.[0-9]+\z' 'Gitleaks'
+        Assert-Match $version.Trivy '^v[0-9]+\.[0-9]+\.[0-9]+\z' 'Trivy'
     }
 
     Test-Case 'versions come from CRLF version files and a CRLF pre-commit config' {
         $crlfRoot = Join-Path $root 'crlf'
         Write-Fixture (Join-Path $crlfRoot '.opentofu-version') "1.2.3`r`n"
         Write-Fixture (Join-Path $crlfRoot '.terraform-docs-version') "v0.1.0`r`n"
+        Write-Fixture (Join-Path $crlfRoot '.trivy-version') "v0.2.0`r`n"
         Write-Fixture (Join-Path $crlfRoot '.pre-commit-config.yaml') ($hooks -replace "`n", "`r`n")
         $version = Get-ToolVersion $crlfRoot
         Assert-Equal $version.OpenTofu '1.2.3' 'OpenTofu'
         Assert-Equal $version.TerraformDocs 'v0.1.0' 'TerraformDocs'
         Assert-Equal $version.Gitleaks 'v8.0.0' 'Gitleaks'
+        Assert-Equal $version.Trivy 'v0.2.0' 'Trivy'
     }
 
     Test-Case 'an empty version file fails naming the file' {
         $emptyRoot = Join-Path $root 'empty-version'
         Write-Fixture (Join-Path $emptyRoot '.opentofu-version') ''
         Write-Fixture (Join-Path $emptyRoot '.terraform-docs-version') "v0.1.0`n"
+        Write-Fixture (Join-Path $emptyRoot '.trivy-version') "v0.2.0`n"
         Write-Fixture (Join-Path $emptyRoot '.pre-commit-config.yaml') $hooks
         Assert-Equal (Get-Item -Force -LiteralPath (Join-Path $emptyRoot '.opentofu-version')).Length 0 'the size of .opentofu-version'
         $message = $null
@@ -202,6 +210,12 @@ repos:
                 ChecksumUrl = 'https://github.com/astral-sh/uv/releases/download/0.1.0/uv-x86_64-unknown-linux-gnu.tar.gz.sha256'
                 Files       = @('uv-x86_64-unknown-linux-gnu/uv', 'uv-x86_64-unknown-linux-gnu/uvx')
             }
+            [pscustomobject]@{
+                Name        = 'trivy'
+                Url         = 'https://github.com/aquasecurity/trivy/releases/download/v0.2.0/trivy_0.2.0_Linux-64bit.tar.gz'
+                ChecksumUrl = 'https://github.com/aquasecurity/trivy/releases/download/v0.2.0/trivy_0.2.0_checksums.txt'
+                Files       = @('trivy')
+            }
         )
     }
 
@@ -230,6 +244,12 @@ repos:
                 Url         = 'https://github.com/astral-sh/uv/releases/download/0.1.0/uv-aarch64-unknown-linux-gnu.tar.gz'
                 ChecksumUrl = 'https://github.com/astral-sh/uv/releases/download/0.1.0/uv-aarch64-unknown-linux-gnu.tar.gz.sha256'
                 Files       = @('uv-aarch64-unknown-linux-gnu/uv', 'uv-aarch64-unknown-linux-gnu/uvx')
+            }
+            [pscustomobject]@{
+                Name        = 'trivy'
+                Url         = 'https://github.com/aquasecurity/trivy/releases/download/v0.2.0/trivy_0.2.0_Linux-ARM64.tar.gz'
+                ChecksumUrl = 'https://github.com/aquasecurity/trivy/releases/download/v0.2.0/trivy_0.2.0_checksums.txt'
+                Files       = @('trivy')
             }
         )
     }

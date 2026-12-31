@@ -3,14 +3,14 @@
 <#
 .SYNOPSIS
     Installs the tools the local checks run into the dev container: tenv and the OpenTofu version `.opentofu-version`
-    names, terraform-docs, gitleaks, uv and pre-commit.
+    names, terraform-docs, gitleaks, Trivy, uv and pre-commit.
 .DESCRIPTION
     `.devcontainer/devcontainer.json`'s `postCreateCommand` runs it once, after `.template/Initialize-DevContainer.ps1`,
     when a Codespace or VS Code's Dev Containers creates the container. It runs on Linux, x64 or Arm64, as the
     `vscode` user, and puts every tool in `~/.local/bin`, which `devcontainer.json` puts on `PATH`. Each version has
     one source: `.opentofu-version`; `.terraform-docs-version`, which `validate.yml` and `copilot-setup-steps.yml`
-    read too; the gitleaks `rev` in `.pre-commit-config.yaml`, which Dependabot moves; and the pins below for tenv,
-    uv and pre-commit. Each archive is checked against the SHA-256 its release publishes before it is unpacked; tenv
+    read too; `.trivy-version`, which `validate.yml` reads too; the gitleaks `rev` in `.pre-commit-config.yaml`, which
+    Dependabot moves; and the pins below for tenv, uv and pre-commit. Each archive is checked against the SHA-256 its release publishes before it is unpacked; tenv
     checks OpenTofu's signature, and uv the Python it installs. tenv reads OpenTofu's releases through GitHub's API
     with the GITHUB_TOKEN a Codespace sets, when there is one. When core.hooksPath is set, it warns and leaves the
     pre-commit hooks uninstalled, since pre-commit refuses to install then. Dot-sourced, as
@@ -47,6 +47,12 @@ function Get-ToolVersion([string]$Root) {
         throw "$terraformDocsPath is empty"
     }
 
+    $trivyPath = Join-Path $Root '.trivy-version'
+    $trivy = "$(Get-Content -Raw -LiteralPath $trivyPath)".Trim()
+    if (-not $trivy) {
+        throw "$trivyPath is empty"
+    }
+
     $preCommitPath = Join-Path $Root '.pre-commit-config.yaml'
     $preCommitConfig = Get-Content -Raw -LiteralPath $preCommitPath
     $match = [regex]::Match(
@@ -60,6 +66,7 @@ function Get-ToolVersion([string]$Root) {
         OpenTofu      = $openTofu
         TerraformDocs = $terraformDocs
         Gitleaks      = $match.Groups[1].Value
+        Trivy         = $trivy
         Tenv          = $TenvVersion
         Uv            = $UvVersion
         PreCommit     = $PreCommitVersion
@@ -71,12 +78,14 @@ function Get-ToolDownload([System.Collections.IDictionary]$Version, [string]$Arc
         $tenvArchitecture = 'x86_64'
         $terraformDocsArchitecture = 'amd64'
         $gitleaksArchitecture = 'x64'
+        $trivyArchitecture = '64bit'
         $uvArchitecture = 'x86_64'
     }
     elseif ($Architecture -ceq 'Arm64') {
         $tenvArchitecture = 'arm64'
         $terraformDocsArchitecture = 'arm64'
         $gitleaksArchitecture = 'arm64'
+        $trivyArchitecture = 'ARM64'
         $uvArchitecture = 'aarch64'
     }
     else {
@@ -87,6 +96,8 @@ function Get-ToolDownload([System.Collections.IDictionary]$Version, [string]$Arc
     $terraformDocs = $Version.TerraformDocs
     $gitleaks = $Version.Gitleaks
     $gitleaksNumber = $gitleaks.TrimStart('v')
+    $trivy = $Version.Trivy
+    $trivyNumber = $trivy.TrimStart('v')
     $uv = $Version.Uv
     $uvTriple = "uv-$uvArchitecture-unknown-linux-gnu"
 
@@ -94,11 +105,13 @@ function Get-ToolDownload([System.Collections.IDictionary]$Version, [string]$Arc
     $terraformDocsBase = "https://github.com/terraform-docs/terraform-docs/releases/download/$terraformDocs"
     $gitleaksBase = "https://github.com/gitleaks/gitleaks/releases/download/$gitleaks"
     $uvBase = "https://github.com/astral-sh/uv/releases/download/$uv"
+    $trivyBase = "https://github.com/aquasecurity/trivy/releases/download/$trivy"
 
     $tenvAsset = "tenv_${tenv}_Linux_$tenvArchitecture.tar.gz"
     $terraformDocsAsset = "terraform-docs-$terraformDocs-linux-$terraformDocsArchitecture.tar.gz"
     $gitleaksAsset = "gitleaks_${gitleaksNumber}_linux_$gitleaksArchitecture.tar.gz"
     $uvAsset = "$uvTriple.tar.gz"
+    $trivyAsset = "trivy_${trivyNumber}_Linux-$trivyArchitecture.tar.gz"
 
     [pscustomobject]@{
         Name        = 'tenv'
@@ -131,6 +144,14 @@ function Get-ToolDownload([System.Collections.IDictionary]$Version, [string]$Arc
         Url         = "$uvBase/$uvAsset"
         ChecksumUrl = "$uvBase/$uvAsset.sha256"
         Files       = @("$uvTriple/uv", "$uvTriple/uvx")
+    }
+    [pscustomobject]@{
+        Name        = 'trivy'
+        Version     = $trivy
+        Asset       = $trivyAsset
+        Url         = "$trivyBase/$trivyAsset"
+        ChecksumUrl = "$trivyBase/trivy_${trivyNumber}_checksums.txt"
+        Files       = @('trivy')
     }
 }
 
@@ -265,6 +286,7 @@ function Install-ToolSet([string]$Root, [string]$BinDirectory) {
         tofu version
         terraform-docs --version
         gitleaks version
+        trivy --version
         pre-commit --version
     }
     finally {
