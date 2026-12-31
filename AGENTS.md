@@ -35,8 +35,9 @@ a new one an `applyTo` and a rule file. Where this repository's files and the te
 | Path                    | Holds                                                                                                                                |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `modules/<component>/`  | One concern each, no platform-specific defaults, tested with mocked providers                                                        |
+| `kubernetes/`           | `components/<name>/`: in-cluster components Flux reconciles, one Kustomize directory each                                            |
 | `live/<root>/`          | Roots for the platform's environments; `bootstrap` is applied by hand, `global` by CI                                                |
-| `.github/workflows/`    | `validate` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update` |
+| `.github/workflows/`    | `validate` and its `Configuration scan` (required), `deploy` (plan; apply on merge), `ci`, `codeql`, `code-review`, `scorecard`, `tag-release`, `template-update`, `tool-pins` |
 | `.github/instructions/` | Scoped coding conventions, auto-applied by path                                                                                      |
 | `.claude/`              | Claude Code commands, hooks, rules, `plan-executor` agent, and settings; template-owned except settings and the project's rules      |
 | `.template/`            | Project-template scripts such as `Update-Project.ps1` and `Get-PlanState.ps1`; template-owned                                        |
@@ -68,13 +69,14 @@ a new one an `applyTo` and a rule file. Where this repository's files and the te
 ## Local checks
 
 Install the tools once as described in the README's [Working locally](README.md#working-locally) section (`tenv`,
-`terraform-docs`, `gitleaks`, `pre-commit`); the dev container installs them when it is created. The
+`terraform-docs`, `gitleaks`, `trivy`, `pre-commit`); the dev container installs them when it is created. The
 [`validate`](.github/workflows/validate.yml) workflow runs these on every pull request; run the same before opening one:
 
 ```powershell
 pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
 pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
+pwsh -NoProfile -File .\build\tests\tool-pins.tests.ps1
 
 tofu fmt -check -recursive
 
@@ -86,6 +88,13 @@ tofu fmt -check -recursive
 # The generated README sections are current.
 terraform-docs --config .terraform-docs.yml --recursive --recursive-path modules --recursive-include-main=false --output-check .
 terraform-docs --config .terraform-docs.yml --recursive --recursive-path live --recursive-include-main=false --output-check .
+
+# Each in-cluster component builds.
+kubectl kustomize kubernetes/components/<name>
+
+# The Configuration scan check: every finding fails it unless a #trivy:ignore:<ID> line, below a comment that says
+# why, suppresses it.
+trivy config --skip-check-update --tf-exclude-downloaded-modules --misconfig-scanners terraform,kubernetes --exit-code 1 .
 ```
 
 A warning fails `validate` like an error. OpenTofu exits 0 on a warning, so `init`, `validate` and `test` run through

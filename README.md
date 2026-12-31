@@ -15,27 +15,37 @@ Issues and discussion are welcome, and code is by invitation while the design se
 
 ## Layout
 
-| Path       | Holds                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------- |
-| `modules/` | Components: one concern each, no platform-specific defaults, tested with mocked providers          |
-| `live/`    | Roots for the platform's own environments; [`live/bootstrap`](live/bootstrap) is the root of trust |
+| Path          | Holds                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `modules/`    | Components: one concern each, no platform-specific defaults, tested with mocked providers          |
+| `kubernetes/` | `components/<name>/`: in-cluster components Flux reconciles, one Kustomize directory each          |
+| `live/`       | Roots for the platform's own environments; [`live/bootstrap`](live/bootstrap) is the root of trust |
 
-Stacks, in-cluster components, and Flux cluster configuration (`stacks/`, `kubernetes/`, `clusters/`) follow as the
-platform grows
+Stacks and Flux cluster configuration (`stacks/`, `clusters/`) follow as the platform grows
 ([ADR-1133](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md)).
 
 ### Components
 
-| Component                                                  | Purpose                                                                |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`tags`](modules/tags)                                     | The shared tags, rendered for each vendor                              |
-| [`aws-state-backend`](modules/aws-state-backend)           | S3 bucket and KMS key for OpenTofu state                               |
-| [`aws-backup-bucket`](modules/aws-backup-bucket)           | Object Lock bucket for database backups                                |
-| [`aws-kms-key`](modules/aws-kms-key)                       | Customer-managed KMS key                                               |
-| [`aws-github-oidc`](modules/aws-github-oidc)               | IAM roles GitHub Actions assumes through OIDC                          |
-| [`aws-kms-roles-anywhere`](modules/aws-kms-roles-anywhere) | IAM Roles Anywhere access to one KMS key for a workload outside AWS    |
-| [`cloudflare-zone`](modules/cloudflare-zone)               | DNS zone with DNSSEC, CAA, and DMARC                                   |
-| [`github-repository`](modules/github-repository)           | Hardened repository: rulesets, Actions policy, deployment environments |
+| Component                                                    | Purpose                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [`tags`](modules/tags)                                       | The shared tags, rendered for each vendor                                       |
+| [`aws-state-backend`](modules/aws-state-backend)             | S3 bucket and KMS key for OpenTofu state                                        |
+| [`aws-backup-bucket`](modules/aws-backup-bucket)             | Object Lock bucket that keeps each database backup for 14 days                  |
+| [`aws-kms-key`](modules/aws-kms-key)                         | Customer-managed KMS key                                                        |
+| [`aws-github-oidc`](modules/aws-github-oidc)                 | IAM roles GitHub Actions assumes through OIDC                                   |
+| [`aws-kms-roles-anywhere`](modules/aws-kms-roles-anywhere)   | IAM Roles Anywhere access to one KMS key for a workload outside AWS             |
+| [`aws-roles-anywhere-role`](modules/aws-roles-anywhere-role) | IAM Roles Anywhere identity with any policy for a workload outside AWS          |
+| [`aws-ssm-secrets`](modules/aws-ssm-secrets)                 | A cell's Parameter Store prefix, KMS key and reader role, and generated secrets |
+| [`cloudflare-zone`](modules/cloudflare-zone)                 | DNS zone with DNSSEC, CAA, DMARC, no-mail records, and redirects                |
+| [`github-repository`](modules/github-repository)             | Hardened repository: rulesets, code scanning, Actions policy, environments      |
+| [`oci-oke`](modules/oci-oke)                                 | OKE Basic cluster with a private API endpoint, a bastion and its node pool      |
+| [`flux-bootstrap`](modules/flux-bootstrap)                   | Flux Operator and one FluxInstance that syncs a release tag                     |
+
+In-cluster components, which Flux reconciles:
+
+| Component                                                    | Purpose                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| [`external-secrets`](kubernetes/components/external-secrets) | External Secrets Operator, reaching AWS through IAM Roles Anywhere |
 
 ### Live roots
 
@@ -65,10 +75,12 @@ and staging are tenants on production — those words never name a platform envi
   `managed_by`, `source`, plus the component's `component`, `role`, `data_classification`, and `deletion_protection`.
   Values are static so plans never drift
   ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
-- **Versions.** The OpenTofu version is pinned in `.opentofu-version` and terraform-docs' in `.terraform-docs-version`;
-  CI and the dev container install those versions. Components declare provider version ranges whose floor is the first
-  release with every resource and attribute they use (check the provider's tagged sources, not just the current docs);
-  each live root pins exact providers in its committed `.terraform.lock.hcl`.
+- **Versions.** The OpenTofu version is pinned in `.opentofu-version`, terraform-docs' in `.terraform-docs-version` and
+  Trivy's in `.trivy-version`; CI and the dev container install those versions, and the weekly
+  [`tool-pins`](.github/workflows/tool-pins.yml) workflow reports each of these pins, and the dev container's own, that
+  falls behind an upstream release at least seven days old. Components declare provider version ranges whose floor is
+  the first release with every resource and attribute they use (check the provider's tagged sources, not just the
+  current docs); each live root pins exact providers in its committed `.terraform.lock.hcl`.
 - **Releases.** The repository releases with one semantic version; release tags are immutable. Live roots consume
   components only by released version — `git::https://github.com/NCodeGroup/identity-platform.git//modules/<name>?ref=vX.Y.Z`
   — and CI rejects local paths there (the member rule,
@@ -82,20 +94,20 @@ and staging are tenants on production — those words never name a platform envi
 A GitHub Codespace, or VS Code with the Dev Containers extension, opens the repository in a dev container that
 [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) sets up with Git, PowerShell 7.6 or later and the
 tools below: [build/Install-Tools.ps1](build/Install-Tools.ps1) installs tenv with the OpenTofu version in
-`.opentofu-version`, terraform-docs, gitleaks and pre-commit when the container is created, checks each download against
-the SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set, so the commands below
-run as they are. The [`devcontainer`](.github/workflows/devcontainer.yml) workflow builds it on each pull request that
-changes it, and runs the tools and the pre-commit hooks in it.
+`.opentofu-version`, terraform-docs, gitleaks, Trivy and pre-commit when the container is created, checks each download
+against the SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set, so the
+commands below run as they are. The [`devcontainer`](.github/workflows/devcontainer.yml) workflow builds it on each
+pull request that changes it, and runs the tools and the pre-commit hooks in it.
 
 Elsewhere, install the tools — on Windows with winget and [uv](https://docs.astral.sh/uv/):
 
 ```powershell
-winget install --exact Tofuutils.Tenv Terraform-docs.Terraform-docs Gitleaks.Gitleaks astral-sh.uv
+winget install --exact Tofuutils.Tenv Terraform-docs.Terraform-docs Gitleaks.Gitleaks AquaSecurity.Trivy astral-sh.uv
 uv tool install pre-commit --python 3.14   # uv-managed Python: PyYAML ships no Python 3.15 wheels, so 3.15 needs a C compiler
 uv tool update-shell                        # puts uv's tool directory on PATH
 ```
 
-On macOS: `brew install tenv terraform-docs gitleaks pre-commit`.
+On macOS: `brew install tenv terraform-docs gitleaks trivy pre-commit`.
 
 PowerShell 7.6 or later (`pwsh`) is also required for the agent-customization checks, the warning gate and the
 workflow commands under `.claude/` and `.github/`. The GitHub-hosted Ubuntu runner already provides it.
@@ -121,6 +133,7 @@ Check a component or root the way CI does:
 pwsh -NoProfile -File .\build\tests\agent-customizations.tests.ps1
 pwsh -NoProfile -File .\build\tests\tofu-strict.tests.ps1
 pwsh -NoProfile -File .\build\tests\install-tools.tests.ps1
+pwsh -NoProfile -File .\build\tests\tool-pins.tests.ps1
 
 tofu fmt -check -recursive
 .\build\tofu-strict.ps1 -chdir=modules/tags init -backend=false
@@ -129,6 +142,16 @@ tofu fmt -check -recursive
 ```
 
 `.\build\tofu-strict.ps1` runs tofu and fails on a warning, as `validate` does, because OpenTofu exits 0 on one.
+
+Scan the configuration as the `Configuration scan` check does, and build each in-cluster component as `validate` does:
+
+```powershell
+trivy config --skip-check-update --tf-exclude-downloaded-modules --misconfig-scanners terraform,kubernetes --exit-code 1 .
+kubectl kustomize kubernetes/components/external-secrets
+```
+
+Every finding fails the scan, whatever its severity. Accept one only with a `#trivy:ignore:<ID>` line right above the
+resource, below a comment that says why.
 
 Regenerate the docs after changing variables or outputs:
 
