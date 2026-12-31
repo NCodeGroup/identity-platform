@@ -13,6 +13,8 @@ parameters' names
   The helper's image is the official one, pinned by digest.
 - **The certificate** is a 24-hour cert-manager certificate for the common name `external-secrets`, from the cluster's
   workload CA, renewed 8 hours before it expires; the helper reads it at each refresh, so a renewal needs no restart.
+  Its Secret is mounted only in the helper's container, with mode 0440 and owned by the pod's `fsGroup`, 1000, so only
+  the helper's user reads the private key.
 - **Each cell reads only its own secrets:** the controller's role may only assume the cells' reader roles, and each
   cell's `SecretStore` names its cell's role, which reads only the cell's prefix
   ([`aws-ssm-secrets`](../../../modules/aws-ssm-secrets)).

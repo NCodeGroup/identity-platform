@@ -18,6 +18,11 @@ spec:
     crds: CreateReplace
   values:
     installCRDs: true
+    # The kubelet makes the pod's fsGroup own the aws-workload volume's files, so the credential helper, which runs as
+    # user 1000, reads the private key through that group, and the volume's mode, 0440, keeps it from every other user.
+    podSecurityContext:
+      enabled: true
+      fsGroup: 1000
     extraEnv:
       - name: AWS_EC2_METADATA_SERVICE_ENDPOINT
         value: http://127.0.0.1:9911/
@@ -25,6 +30,7 @@ spec:
       - name: aws-workload
         secret:
           secretName: external-secrets-aws-workload
+          defaultMode: 0440
     extraInitContainers:
       - name: aws-signing-helper
         # The official image, 1.8.7-2026.12.11.17.54, pinned by the digest of its multi-architecture index.
