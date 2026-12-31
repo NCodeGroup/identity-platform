@@ -7,7 +7,7 @@ deletion, or restricted to specific roles, so the platform uses its own key wher
 - Automatic yearly rotation; deletion waits `deletion_window_in_days` (7–30, default 30) after it is scheduled.
 - The alias can't start with `aws/`, which AWS reserves for its managed keys.
 - `role` and `data_classification` become the key's tags
-  ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
+  ([ADR-1135](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
 - The key policy is AWS's default, written out: it lets the account's IAM policies grant access to the key and grants
   no principal access itself, so a role's IAM policy, such as the one
   [`aws-kms-roles-anywhere`](../aws-kms-roles-anywhere) attaches, is what allows its use.

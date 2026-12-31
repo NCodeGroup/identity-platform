@@ -3,7 +3,7 @@
 An AWS identity for a workload outside AWS whose cluster has no public service-account issuer, so web identity
 federation can't reach it: the workload presents a client certificate signed by the cluster's workload CA and gets
 short-lived credentials for a role through an IAM Roles Anywhere trust anchor and profile
-([ADR-1560](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1560-a-pod-reaches-aws-through-web-identity-or-iam-roles-anywhere.md)).
+([ADR-1560](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1560-a-pod-reaches-aws-through-web-identity-or-iam-roles-anywhere.md)).
 
 - The trust anchor trusts the workload CA's public certificate (`workload_ca_certificate_pem`).
 - The role trusts only this trust anchor and only a certificate whose common name is `certificate_common_name`.

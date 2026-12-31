@@ -7,7 +7,7 @@ user-facing summary.
 ## Security Requirements
 
 The requirements follow the guardrails of
-[ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md):
+[ADR-1132](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md):
 the repository is public on purpose, so the platform's security must not depend on hiding how it is built.
 
 - **R1.** The repository holds no credential, state, plan or backup. GitHub secret scanning with push protection is on
@@ -20,7 +20,7 @@ the repository is public on purpose, so the platform's security must not depend 
   `sts.amazonaws.com`, exact subjects in GitHub's immutable form, which names the owner and the repository by their
   numeric IDs, never a wildcard, and a session named `gh-<run_id>-<run_attempt>`, so CloudTrail ties every call to its
   workflow run
-  ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
+  ([ADR-1135](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
   Vendor tokens are SSM `SecureString` parameters, encrypted with a customer-managed KMS key and read at run time, and
   the job masks each value it reads.
 - **R3.** Each CI role holds only what its job needs (`live/bootstrap/ci_access.tf`). The `<name_prefix>-plan` role,
@@ -43,7 +43,7 @@ the repository is public on purpose, so the platform's security must not depend 
   `main` can deploy to; the `production` environment waits for its required reviewer, and no administrator can bypass
   it (`modules/github-repository`). The owner applies `live/bootstrap` by hand. A live root uses a component only at a
   released tag, which `validate` checks (the member rule,
-  [ADR-1133](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md))
+  [ADR-1133](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md))
   and the `release-tags` ruleset keeps from being moved or deleted, and each live root pins its providers' checksums
   in `.terraform.lock.hcl`, which `init -lockfile=readonly` holds it to.
 - **R6.** Stateful resources resist deletion, and backups can't be deleted early. Every stateful component takes
@@ -55,7 +55,7 @@ the repository is public on purpose, so the platform's security must not depend 
   can add objects but never read, list or delete one, or lengthen its retention. A lifecycle rule hides each backup
   behind a delete marker once its 14-day retention ends and deletes its version a day later, and the bucket keeps no
   other copy, so no backup outlives that bound by more than a day
-  ([ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
+  ([ADR-1557](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **R7.** The platform's zone is signed, and its mail is receive-only. `modules/cloudflare-zone` turns DNSSEC on,
   publishes CAA records that name only the configured certificate authorities, for wildcard names too, with an `iodef`
   address, turns Universal SSL off so Cloudflare adds no CAA records of its own, except on a zone that only redirects,
@@ -75,7 +75,7 @@ maintainer a change merges on that maintainer's judgment and NCode Review's, not
 `production` environment's one required reviewer is that maintainer, who may approve their own deployment; and the
 `lab` environment has no reviewer. `live/bootstrap` declares the `validate` and `Configuration scan` checks and no
 code-scanning rule, so its next apply would drop `build-and-test` and the code-scanning rule until
-[NCodeGroup/identity#968](https://github.com/NCodeGroup/identity/issues/968) lands. `deploy`'s plan is no required
+[NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968) lands. `deploy`'s plan is no required
 check: it plans only a pull request that changes `live/` or its workflows, and a fork's or Dependabot's pull request
 gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
 `production` approval guard what is applied.
@@ -128,7 +128,7 @@ platform ([SECURITY.md](../SECURITY.md)).
   with a passphrase CI never holds.
 - **Open design:** the code, the workflows, the tests and the decisions are public, and nothing depends on hiding how
   the platform is built
-  ([ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md));
+  ([ADR-1132](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md));
   only credentials, state, plans, backups and personal data are kept out of the repository.
 
 ## Common Weaknesses Countered

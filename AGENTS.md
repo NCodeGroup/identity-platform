@@ -1,6 +1,6 @@
 # Agent guide — identity-platform
 
-Infrastructure as code for the hosted [NCode.Identity](https://github.com/NCodeGroup/identity) platform at
+Infrastructure as code for the hosted [NCode.Identity](https://github.com/NCodeGroup/Identity) platform at
 `ncodeid.net`: reusable OpenTofu components and the live configuration of the platform's own environments. The
 repository is public on purpose and never holds credentials, state, plans, or backups. The [README](README.md) is the
 full description — layout, components, live roots, environments, conventions, and local setup.
@@ -46,11 +46,11 @@ a new one an `applyTo` and a rule file. Where this repository's files and the te
 ## Rules and conventions
 
 - Decisions and pending work live in the library repository — its
-  [`docs/decisions/`](https://github.com/NCodeGroup/identity/tree/main/docs/decisions) and
-  [issues](https://github.com/NCodeGroup/identity/issues).
+  [`docs/decisions/`](https://github.com/NCodeGroup/Identity/tree/main/docs/decisions) and
+  [issues](https://github.com/NCodeGroup/Identity/issues).
 - This repository overrides three of the project template's decisions in `docs/decisions/project-template/`, as the
   library's
-  [ADR-1502](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)
+  [ADR-1502](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)
   decides:
   - project-template ADR-0013: `main` takes only squash merges, with linear history, not merge commits or rebases, so
     each pull request's title and body become its one commit on `main`; nothing checks that commit for agent
@@ -206,7 +206,7 @@ plan folds the entry files into `## [Unreleased]` (project-template ADR-0087).
 Changelog entries are written for whoever consumes the components and roots: each starts with the component, root or
 area (`ci`, `agents`, `docs`) in backticks, and a breaking one with `**Breaking:**`. `pr-format` names the
 [pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests), which sets each pull
-request's title and description. `follow-ups` names `NCodeGroup/identity`, because pending work is an issue in the
+request's title and description. `follow-ups` names `NCodeGroup/Identity`, because pending work is an issue in the
 library repository, not here. `gate` stays `none`: the `validate` workflow runs the [local checks](#local-checks) on
 every pull request.
 `review-bots` names `ncode-review`, the bot [`code-review`](.github/workflows/code-review.yml) runs, and `prelude` stays
@@ -222,7 +222,7 @@ work is issues in the library repository, as `follow-ups` says. Problems with th
 - pre-release: tracked
 - draft: yes
 - merge: auto
-- follow-ups: NCodeGroup/identity
+- follow-ups: NCodeGroup/Identity
 - follow-up-label: follow-up
 - gate: none
 - protect: none
@@ -237,7 +237,7 @@ work is issues in the library repository, as `follow-ups` says. Problems with th
 ## Plan-and-execute workflow
 
 Multi-step changes run as **plan-and-execute**
-([ADR-1170](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md)):
+([ADR-1170](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md)):
 Claude Opus plans into a root `PLAN.md`, Claude Sonnet 5.5 executes it one verified step at a time, and any step that
 needs a decision comes back to Opus to be re-planned. Planning and re-planning run on Opus and every other stage on
 Sonnet, so start a coordinating command, such as `/run-issues`, on Sonnet (ADR-0097 in
@@ -324,5 +324,5 @@ matching skills already exist. Use **Ignore** for the workspace **Convert Prompt
 **Show Ignored Migrations** restores it. Generic conversion drops agent/model/tool selection and adds
 `disable-model-invocation: true`, which is outside the supported skill configuration. User-profile migration entries
 are separate and must be reviewed individually. The rationale and completed decision are in the library's
-[ADR-1170](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md#dual-runtime-customization-contract);
+[ADR-1170](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md#dual-runtime-customization-contract);
 no upstream fix is required to support either runtime.

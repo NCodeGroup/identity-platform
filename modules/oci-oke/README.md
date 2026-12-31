@@ -1,7 +1,7 @@
 # oci-oke
 
 An OCI Container Engine for Kubernetes (OKE) Basic cluster with its network and one node pool, for the platform's lab
-([ADR-1521](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1521-the-hosted-platform-runs-production-on-akamai-lke-in-washington-dc-and-its-lab-on-oci-oke-basic-in-phoenix.md)).
+([ADR-1521](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1521-the-hosted-platform-runs-production-on-akamai-lke-in-washington-dc-and-its-lab-on-oci-oke-basic-in-phoenix.md)).
 Two Ampere A1 nodes of 1 OCPU and 6 GB each, in two availability domains, fit OCI's Always Free allowance, and a Basic
 cluster's control plane costs nothing.
 
@@ -10,7 +10,7 @@ cluster's control plane costs nothing.
 - **Private API endpoint:** the endpoint has no public IP, and its network security group admits only the workers and
   the bastion's subnet. A run reaches it through a port-forwarding session of the OCI Bastion, which admits only
   `api_client_cidrs` and ends each session after 30 minutes
-  ([ADR-1559](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1559-the-pipeline-reaches-the-lab-clusters-api-through-an-oci-bastion-session.md)).
+  ([ADR-1559](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1559-the-pipeline-reaches-the-lab-clusters-api-through-an-oci-bastion-session.md)).
 - **Private workers:** no node has a public address; they reach the internet through a NAT gateway and Oracle's
   services through a service gateway.
 - **Load balancers:** the public subnet takes the network load balancer a `LoadBalancer` Service creates, and admits

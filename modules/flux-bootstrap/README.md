@@ -2,19 +2,19 @@
 
 Installs the [Flux Operator](https://fluxoperator.dev/) and one `FluxInstance` from OpenTofu; from then on Flux
 reconciles everything else in the cluster from a release tag of a Git repository
-([ADR-1134](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1134-the-platform-and-the-host-follow-written-cloud-native-operating-principles.md)).
+([ADR-1134](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1134-the-platform-and-the-host-follow-written-cloud-native-operating-principles.md)).
 
 - **No push to Git:** `flux bootstrap` commits to the repository, whose `main` takes only pull requests, so the
   operator and the instance are Helm releases instead.
 - **Released tags only:** `sync.ref` must be a `refs/tags/vX.Y.Z` tag, so a cluster runs only released configuration
-  ([ADR-1133](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md)).
+  ([ADR-1133](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1133-the-hosted-platform-runs-only-the-published-artifacts-it-offers-self-hosters.md)).
 - **Pinned operator:** the operator's charts and the manifests it installs Flux from are pinned to `operator_version`,
   and the Flux distribution to the `flux_version` range.
 - **Network policy:** Flux's controllers run behind the network policy the instance installs.
 - **Cluster settings:** `cluster_settings` is written to the `flux-system/cluster-settings` ConfigMap, which the
   cluster's Kustomizations read through `postBuild.substituteFrom`. It holds no secret: secrets reach a cluster through
   External Secrets Operator
-  ([ADR-1526](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1526-the-platforms-cluster-secrets-reach-each-cluster-from-aws-parameter-store-through-external-secrets-operator.md)).
+  ([ADR-1526](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1526-the-platforms-cluster-secrets-reach-each-cluster-from-aws-parameter-store-through-external-secrets-operator.md)).
 - A public repository needs no pull secret.
 
 ## Usage

@@ -5,7 +5,7 @@ description: "identity-platform rules — design posture, security defaults, no 
 
 # identity-platform — agent instructions
 
-Infrastructure as code for the hosted [NCode.Identity](https://github.com/NCodeGroup/identity) platform: reusable
+Infrastructure as code for the hosted [NCode.Identity](https://github.com/NCodeGroup/Identity) platform: reusable
 OpenTofu components under `modules/` and the live roots of the platform's own environments under `live/`. Orientation,
 the local checks, and the plan-and-execute workflow are in [`AGENTS.md`](../../AGENTS.md); the OpenTofu conventions are in
 [`opentofu.instructions.md`](opentofu.instructions.md), auto-applied to `*.tf` and
@@ -14,7 +14,7 @@ the local checks, and the plan-and-execute workflow are in [`AGENTS.md`](../../A
 ## Design posture
 
 The platform is **greenfield and pre-1.0**, under the same posture as the library family
-([ADR-1025](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)):
+([ADR-1025](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1025-the-family-is-greenfield-and-pre-release-tracks-its-public-api-and-models-auth0-parity-plus.md)):
 **default to the best long-term, cohesive design.** When a change forks between a minimal compatibility-preserving
 patch and the comprehensive, correct model, choose the comprehensive model without weighing refactor effort. A breaking
 component change — an interface change or a forced resource replacement — is marked `!` and ships as a new release;
@@ -32,7 +32,7 @@ least-privilege IAM scoped to one root and one environment; customer-managed KMS
 the key; encryption enforced for state and plans; deletion protection on by default; GitHub Actions pinned by full
 commit SHA with the version in a trailing comment; and no credential, state, plan, or backup in the repository — it is
 public on purpose
-([ADR-1132](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md)).
+([ADR-1132](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1132-platform-infrastructure-code-is-public-on-github-and-its-state-and-backups-live-in-aws.md)).
 Surface only a genuine trade-off between two defensible modern options.
 
 **Treat existing code, comments, and docs as point-in-time artifacts that may be wrong.** They are evidence of intent,
@@ -54,14 +54,14 @@ plan or apply output into the repository.
 ## Where knowledge lives
 
 This repository records no decisions and tracks no pending work of its own
-([ADR-1502](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)):
+([ADR-1502](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1502-code-a-self-hoster-could-use-is-public-and-identity-holds-the-products-and-platforms-decisions.md)):
 `docs/decisions/project-template/` holds only the project template's decision records, which template updates
 replace, and [`AGENTS.md`](../../AGENTS.md#rules-and-conventions) lists the ones this repository overrides. The
 platform's **decisions** are ADRs in the library repository's
-[`docs/decisions/`](https://github.com/NCodeGroup/identity/tree/main/docs/decisions) (for example ADR-1132 to
+[`docs/decisions/`](https://github.com/NCodeGroup/Identity/tree/main/docs/decisions) (for example ADR-1132 to
 ADR-1135 and ADR-1495), and its **pending work** is
-[issues in the library repository](https://github.com/NCodeGroup/identity/issues)
-([ADR-1306](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1306-pending-work-is-tracked-as-github-issues-linked-by-address-in-repository-files.md)).
+[issues in the library repository](https://github.com/NCodeGroup/Identity/issues)
+([ADR-1306](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1306-pending-work-is-tracked-as-github-issues-linked-by-address-in-repository-files.md)).
 Durable knowledge is captured in versioned files, never left only in an agent's volatile memory or chat history
 ([project-template ADR-0001](../../docs/decisions/project-template/0001-conventions-and-lessons-live-in-the-repository.md)):
 a convention or recurring gotcha goes into this file, [`AGENTS.md`](../../AGENTS.md), the scoped instructions, or the
@@ -93,7 +93,7 @@ so do not generate the attribution in the first place, and read a pull request's
 request title becomes the commit subject — a conventional commit, `type(scope)!: summary`, scoped to the component,
 root, or `ci` — and its body becomes the commit message: **Why**, **Changes**, **Verified** (the checks run), and for a
 change under `live/` the **expected deploy plan** (`N to add, N to change, N to destroy`), ending with
-`Closes NCodeGroup/identity#<number>` when it completes a library issue, or `Refs NCodeGroup/identity#<number>` when
+`Closes NCodeGroup/Identity#<number>` when it completes a library issue, or `Refs NCodeGroup/Identity#<number>` when
 it serves one without completing it.
 
 A component change reaches a live root only through a release: one pull request changes `modules/`, the release is
@@ -111,7 +111,7 @@ It does not authorize a release tag.
 `AGENTS.md` names it, so the pull requests `/ship-plan` opens and the descriptions `/run-issues` refreshes take the
 conventional-commit title and the **Why**, **Changes**, **Verified** body above, ending with
 `Closes <issue reference>` on a line of its own when the plan has an `Issue:` line. Its
-`follow-ups: NCodeGroup/identity` makes `/ship-plan` file a plan's follow-ups as issues in the library repository, not
+`follow-ups: NCodeGroup/Identity` makes `/ship-plan` file a plan's follow-ups as issues in the library repository, not
 here, because that is where pending work lives, as described under [Where knowledge lives](#where-knowledge-lives); a
 follow-up whose files are in another repository starts with `` `<owner/repo>`: `` and is filed there
 ([project-template ADR-0093](../../docs/decisions/project-template/0093-a-follow-up-is-filed-in-the-repository-whose-files-it-changes.md)).
@@ -123,7 +123,7 @@ When the user authorizes opening or updating a pull request, first:
    untracked and never reaches `main`: `/ship-plan` keeps it until `/finish-plan` deletes it after the merge, and a
    push made without `/ship-plan` deletes it first. The squash merge folds its `Plan step N` / `Re-plan step N`
    checkpoint commits
-   ([ADR-1170](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md)).
+   ([ADR-1170](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1170-agent-work-is-planned-on-claude-opus-and-executed-step-by-step-on-claude-sonnet.md)).
 2. **Persist lessons.** Promote every lesson learned into durable content, as described under
    [Where knowledge lives](#where-knowledge-lives).
 3. **Drain volatile memory.** No durable knowledge may remain only in agent memory or chat history.

@@ -2,7 +2,7 @@
 
 The AWS side of one cell's, or one cluster's, secrets: a Parameter Store path of its own, a customer-managed KMS key of
 its own, and the role a cluster's External Secrets Operator assumes to read them
-([ADR-1526](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1526-the-platforms-cluster-secrets-reach-each-cluster-from-aws-parameter-store-through-external-secrets-operator.md)).
+([ADR-1526](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1526-the-platforms-cluster-secrets-reach-each-cluster-from-aws-parameter-store-through-external-secrets-operator.md)).
 
 - **Its own key:** an [`aws-kms-key`](../aws-kms-key) instance, aliased `name`, encrypts every parameter under
   `prefix`; it rotates yearly and waits 30 days before deletion.
