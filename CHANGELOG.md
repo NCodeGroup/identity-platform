@@ -36,7 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   OpenTofu version in `.opentofu-version`, terraform-docs, gitleaks and pre-commit, checks each download against the
   SHA-256 its release publishes, and runs `pre-commit install` unless `core.hooksPath` is set. Dependabot moves its
   image and Features. `SECURITY.md` says how to verify a release with `gh release verify`
-  ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
+  ([NCodeGroup/Identity#976](https://github.com/NCodeGroup/Identity/issues/976)).
 - `agents`: `/run-epic #<number>`, in Claude Code, Copilot Chat and Copilot CLI, takes an epic in this repository
   from open to closed one pass at a time: each run works out each story's stage from GitHub, advances it by at most
   one action through `/run-issues-all-in`, `/run-feedback`, `/ship-plan` and `/finish-plan`, and edits one status
@@ -82,7 +82,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `aws-kms-roles-anywhere`: IAM Roles Anywhere access to one KMS key for a workload outside AWS: a trust anchor for the
   workload CA, a profile, and a role that can only encrypt and decrypt with the key and the `ncode-identity:root-context`
   encryption-context key; outputs the ARNs the `ncode-identity-host` chart takes
-  ([NCodeGroup/identity#177](https://github.com/NCodeGroup/identity/issues/177)).
+  ([NCodeGroup/Identity#177](https://github.com/NCodeGroup/Identity/issues/177)).
 - `agents`: `.github/copilot/settings.json` sets `contextTier: long_context`, so a Copilot CLI session's instructions
   and tools fit its context budget (project-template
   [ADR-0972](docs/decisions/project-template/0972-a-repository-that-names-copilot-clis-model-names-its-context-tier-too.md)).
@@ -94,14 +94,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ci`: `validate`, the Copilot setup steps and the dev container install the terraform-docs version
   `.terraform-docs-version` names, and `validate` runs the tests of `build/Install-Tools.ps1`;
   the `devcontainer` workflow builds the dev container on each pull request that changes it and runs the tools and the
-  pre-commit hooks in it ([NCodeGroup/identity#976](https://github.com/NCodeGroup/identity/issues/976)).
+  pre-commit hooks in it ([NCodeGroup/Identity#976](https://github.com/NCodeGroup/Identity/issues/976)).
 - `ci`: The project template moves from v0.49.0 to v0.61.2. `code-review-auto-merge` picks the merge method from the
   repository's settings and `main`'s ruleset, so it no longer fails here for lack of a merge commit
   ([NCodeGroup/project-template#195](https://github.com/NCodeGroup/project-template/issues/195)). `/run-feedback` and the updated `/run-issues` and `/address-feedback` commands, and project-template ADRs 0012 to 0014, come with
   it.
 - `ci`: A warning from `tofu init`, `validate` or `test` fails the `validate` check like an error
   (`build/tofu-strict.ps1`, tested by `build/tests/tofu-strict.tests.ps1`, PowerShell 7 scripts that run alike on Linux,
-  macOS and Windows) ([NCodeGroup/identity#977](https://github.com/NCodeGroup/identity/issues/977)). OpenTofu exits 0 on
+  macOS and Windows) ([NCodeGroup/Identity#977](https://github.com/NCodeGroup/Identity/issues/977)). OpenTofu exits 0 on
   a warning, so warnings passed before.
 - `ci`: `validate` and the Copilot setup steps download terraform-docs with `gh release download` and the job's token,
   which signs a fresh asset URL for each download, and still check its SHA-256.
@@ -112,7 +112,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `ci`: `ci` checks the decision index, cancels a run that a newer push supersedes (never a `main` commit's), and
   stops after 30 minutes. Dependabot gives the NCode Review action, and each ecosystem's security updates, pull
   requests of their own.
-- `agents`: `/ship-plan` files a plan's follow-ups as issues in NCodeGroup/identity (`follow-ups: NCodeGroup/identity`),
+- `agents`: `/ship-plan` files a plan's follow-ups as issues in NCodeGroup/Identity (`follow-ups: NCodeGroup/Identity`),
   where the platform's pending work is tracked, instead of listing them.
 - `agents`: The project template moves from v0.61.2 to v0.145.2, with its commands, agents and decision records up
   to ADR-0058 ([#37](https://github.com/NCodeGroup/identity-platform/issues/37)).
@@ -125,7 +125,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   platform's direction from its decision records and open issues and lists what they rule out, and
   `docs/assurance-case.md` states the security requirements, the threat model and its trust boundary, the design
   principles, the weaknesses countered and the evidence for each
-  ([NCodeGroup/identity#963](https://github.com/NCodeGroup/identity/issues/963)).
+  ([NCodeGroup/Identity#963](https://github.com/NCodeGroup/Identity/issues/963)).
 - `agents`: The project template moves from v0.145.2 to v0.153.0, with its commands and decision records up to
   ADR-0067. The Landing section names `merge: person`, so a person still merges every pull request.
 - `ci`: `codeql` analyzes JavaScript only when a tracked script lies outside a dot-folder, so the template's
@@ -133,7 +133,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ([NCodeGroup/project-template#671](https://github.com/NCodeGroup/project-template/issues/671)).
 - `ci`: `code-review`'s comments drop the project-template ADR-0009 cooldown exception for the NCode Review v1.7.0
   pin, which reaches ADR-0009's three days on 2026-11-30T21:24Z
-  ([NCodeGroup/identity#962](https://github.com/NCodeGroup/identity/issues/962)).
+  ([NCodeGroup/Identity#962](https://github.com/NCodeGroup/Identity/issues/962)).
 - `agents`: The project template moves from v0.153.0 to v0.154.1, with project-template ADR-0068: a repository's
   `.copier-answers.yml`, `AGENTS.md` Landing section and default-branch workflows are its manifest, from which the
   template's `tools/Set-RepositoryBaseline.ps1 -Repo NCodeGroup/identity-platform` derives the required checks, and
@@ -160,7 +160,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `/run-feedback` and `/run-epic`, leaves Dependabot's update jobs out of the runs on the default branch's newest
   commit, so a failed one no longer holds back a merge recommendation (project-template ADR-0069);
   `/plan-template-update` takes the hunk an open follow-up asks for in a project-owned file that an earlier update
-  deferred; `/run-epic` also runs an epic in another repository, such as NCodeGroup/identity, across the repositories
+  deferred; `/run-epic` also runs an epic in another repository, such as NCodeGroup/Identity, across the repositories
   its Repositories callout names, and holds a story until its blocker's release is published (ADR-0070 and ADR-0072);
   and `tag-release` and the Landing section in `AGENTS.md` name the template's new `publish-image` workflow, which
   publishes a project's container images, while this repository builds none (ADR-0071)
@@ -450,7 +450,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `docs`: Links to the library's decision records point at its `docs/decisions/` folder, and pending work at its
   issues, since the library moved its ADRs out of `docs/adr/` and replaced `BACKLOG.md` with GitHub issues
-  ([ADR-1306](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1306-pending-work-is-tracked-as-github-issues-linked-by-address-in-repository-files.md)).
+  ([ADR-1306](https://github.com/NCodeGroup/Identity/blob/main/docs/decisions/1306-pending-work-is-tracked-as-github-issues-linked-by-address-in-repository-files.md)).
 - `bootstrap`: The lock file records the components' current provider constraints (`cloudflare/cloudflare >= 5.13.0`,
   from `cloudflare-zone` v0.3.1) and every platform's checksums. `init -lockfile=readonly` warned that the lock file
   was out of date on every run.

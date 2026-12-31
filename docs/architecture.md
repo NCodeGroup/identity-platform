@@ -13,7 +13,7 @@ one, and each documents itself in its own `README.md`.
 ## Design Rules
 
 - The platform's decisions are ADRs in the library repository's
-  [`docs/decisions/`](https://github.com/NCodeGroup/identity/tree/main/docs/decisions); this repository holds only the
+  [`docs/decisions/`](https://github.com/NCodeGroup/Identity/tree/main/docs/decisions); this repository holds only the
   project template's, in [decisions/project-template/](decisions/project-template/README.md).
 - A live root uses a component only through a released version, never a branch or a local path.
 
