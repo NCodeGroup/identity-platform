@@ -156,3 +156,92 @@ run "rejects_an_unknown_alerts_threshold" {
 
   expect_failures = [var.code_scanning_tools]
 }
+
+run "merge_queue_and_review_rules_are_opt_in" {
+  command = plan
+
+  variables {
+    required_status_checks = ["validate"]
+  }
+
+  assert {
+    condition     = length(github_repository_ruleset.default_branch.rules[0].merge_queue) == 0
+    error_message = "The default branch ruleset must have no merge queue unless merge_queue is set."
+  }
+
+  assert {
+    condition     = !github_repository_ruleset.default_branch.rules[0].pull_request[0].require_last_push_approval
+    error_message = "The last push must need no other approver unless require_last_push_approval is set."
+  }
+
+  assert {
+    condition = (
+      github_repository_ruleset.default_branch.rules[0].required_status_checks[0].strict_required_status_checks_policy &&
+      alltrue([for c in github_repository_ruleset.default_branch.rules[0].required_status_checks[0].required_check : c.integration_id == null])
+    )
+    error_message = "Required checks must need an up-to-date branch and accept any app unless the inputs say otherwise."
+  }
+}
+
+run "merge_queue_and_review_rules_can_be_set" {
+  command = plan
+
+  variables {
+    required_approvals                 = 1
+    require_last_push_approval         = true
+    required_status_checks             = ["build-and-test", "validate"]
+    required_status_check_integrations = { "build-and-test" = 15368 }
+    strict_required_status_checks      = false
+    merge_queue                        = { max_entries_to_merge = 5 }
+  }
+
+  assert {
+    condition = [
+      for q in github_repository_ruleset.default_branch.rules[0].merge_queue :
+      "${q.merge_method}:${q.grouping_strategy}:${q.max_entries_to_merge}"
+    ] == ["SQUASH:ALLGREEN:5"]
+    error_message = "merge_queue must add a squash merge queue whose groups need all green."
+  }
+
+  assert {
+    condition = (
+      github_repository_ruleset.default_branch.rules[0].pull_request[0].require_last_push_approval &&
+      github_repository_ruleset.default_branch.rules[0].pull_request[0].required_approving_review_count == 1
+    )
+    error_message = "require_last_push_approval must require the last push to be approved by someone else."
+  }
+
+  assert {
+    condition     = !github_repository_ruleset.default_branch.rules[0].required_status_checks[0].strict_required_status_checks_policy
+    error_message = "strict_required_status_checks = false must let a pull request merge without being up to date."
+  }
+
+  assert {
+    condition = toset([
+      for c in github_repository_ruleset.default_branch.rules[0].required_status_checks[0].required_check :
+      "${c.context}:${c.integration_id == null ? "any" : tostring(c.integration_id)}"
+    ]) == toset(["build-and-test:15368", "validate:any"])
+    error_message = "required_status_check_integrations must pin only the checks it names to their app."
+  }
+}
+
+run "rejects_an_integration_for_a_check_not_required" {
+  command = plan
+
+  variables {
+    required_status_checks             = ["validate"]
+    required_status_check_integrations = { "build-and-test" = 15368 }
+  }
+
+  expect_failures = [var.required_status_check_integrations]
+}
+
+run "rejects_an_unknown_grouping_strategy" {
+  command = plan
+
+  variables {
+    merge_queue = { grouping_strategy = "ALL" }
+  }
+
+  expect_failures = [var.merge_queue]
+}
