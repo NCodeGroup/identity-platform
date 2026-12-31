@@ -120,3 +120,11 @@ jobs:
             terraform-docs --config .terraform-docs.yml --recursive --recursive-path "$path" \
               --recursive-include-main=false --output-check .
           done
+
+      - name: Kubernetes components build
+        run: |
+          for dir in kubernetes/components/*/; do
+            echo "::group::$dir"
+            kubectl kustomize "$dir" > /dev/null
+            echo "::endgroup::"
+          done
