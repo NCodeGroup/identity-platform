@@ -119,6 +119,10 @@ jobs:
           }
           if ($failed.Count) { throw "Grype failed with a fixed vulnerability of high severity or above, or an error, for $env:SOURCE on $($failed -join ', '): nothing is copied. Take a newer image, or accept the vulnerability in .github/mirror-images.json with its reason." }
 
+  # copy runs unattended on main, in no protected environment. Its gate is the pull request that changes the list,
+  # which main's ruleset requires and on which the check jobs verify and scan each image: a required reviewer would
+  # hold every run on main, which an agent's landing waits for (project-template ADR-0067). Its signatures name
+  # refs/heads/main, the identity the admission policy admits, and a cluster pulls each image by its digest.
   copy:
     name: Copy and sign ${{ matrix.image.Source }}
     needs: [list, check]

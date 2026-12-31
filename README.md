@@ -89,8 +89,11 @@ and staging are tenants on production — those words never name a platform envi
   [`.github/mirror-images.json`](.github/mirror-images.json) lists each image with its tag, its digest, its publisher's
   signer and the fixed vulnerabilities a review accepted in it; Renovate proposes each new tag and digest, and the
   [`mirror-images`](.github/workflows/mirror-images.yml) workflow verifies and scans each one on every pull request that
-  changes the list, and copies and signs it from `main`. A component that adds an image adds it to the list in the same
-  pull request: `build/tests/mirror-images.tests.ps1` fails while a Kubernetes component names an image the list
+  changes the list, and copies and signs it from `main`. Its `copy` job runs unattended, in no protected environment:
+  its gate is the pull request that changes the list, which `main`'s ruleset requires and on which the `check` jobs
+  verify and scan each image, since a required reviewer would hold every run on `main`, which an agent's landing waits
+  for. A component that adds an image adds it to the list in the same pull request:
+  `build/tests/mirror-images.tests.ps1` fails while a Kubernetes component names an image the list
   doesn't hold. Renovate changes only the list, so each of its pull requests that moves an image a component pins says
   in its notes which pins to move with it by hand: `external-secrets`' image tags, with its chart's digest for a new
   controller, and `flux-bootstrap`'s `operator_version`, with the Flux controllers its manifests name. No custom manager
