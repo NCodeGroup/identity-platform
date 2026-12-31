@@ -8,6 +8,9 @@ deletion, or restricted to specific roles, so the platform uses its own key wher
 - The alias can't start with `aws/`, which AWS reserves for its managed keys.
 - `role` and `data_classification` become the key's tags
   ([ADR-1135](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1135-platform-resources-carry-one-stable-tag-set-and-provenance-comes-from-attestations-and-audit-logs.md)).
+- The key policy is AWS's default, written out: it lets the account's IAM policies grant access to the key and grants
+  no principal access itself, so a role's IAM policy, such as the one
+  [`aws-kms-roles-anywhere`](../aws-kms-roles-anywhere) attaches, is what allows its use.
 - While `deletion_protection` is `true`, a guard resource makes `tofu destroy` fail.
 
 ## Usage
@@ -52,6 +55,9 @@ resource "aws_ssm_parameter" "token" {
 | [aws_kms_alias.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_alias) | resource |
 | [aws_kms_key.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key) | resource |
 | [terraform_data.deletion_guard](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |
+| [aws_caller_identity.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/caller_identity) | data source |
+| [aws_iam_policy_document.key](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_policy_document) | data source |
+| [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
 
 ## Inputs
 

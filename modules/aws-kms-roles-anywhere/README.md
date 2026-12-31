@@ -12,7 +12,8 @@ gets short-lived credentials through an IAM Roles Anywhere trust anchor and prof
 - The role's policy allows `kms:Encrypt` and `kms:Decrypt` on `key_arn` only, and only when every request carries
   just the `ncode-identity:root-context` encryption-context key.
 - The key is not created here: create it with [`aws-kms-key`](../aws-kms-key) (role `secret-protection`, deletion
-  protection on) and pass its ARN. Its deletion guard stays with the key.
+  protection on) and pass its ARN. Its deletion guard stays with the key, and its key policy lets IAM policies grant
+  access, so the role's policy alone decides what the workload may do with the key.
 - The outputs are the `ncode-identity-host` chart's trust anchor, profile and role ARN values.
 
 ## Usage
