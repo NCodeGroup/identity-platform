@@ -1,0 +1,206 @@
+# Mirror third-party images: copies each image .github/mirror-images.json names, with its publisher's digest, to
+# ghcr.io/ncodegroup/mirror/<registry>/<repository> under its tag, and signs the copy keyless, so each cluster's
+# admission policy admits the platform's own components (ADR-1569 in NCodeGroup/Identity). Renovate proposes each new
+# tag and digest in a pull request (.github/renovate.json), which runs the checks below before a review accepts it.
+#
+# Three jobs, so the jobs that run a third-party image's checks never hold a credential that writes:
+#   - list reads and checks the list with build/Get-MirrorImage.ps1, and holds contents: read only;
+#   - check, for each image, verifies its publisher's keyless signature with cosign where the list names the signer,
+#     and scans its linux/amd64 and linux/arm64 images with Grype, failing on a fixed vulnerability of high severity or
+#     above that the entry doesn't accept. It holds no permission;
+#   - copy, for each image, on main only, copies it with crane, checks that the copy has the publisher's digest, signs
+#     the index and each image it lists with cosign, keyless, then verifies the signatures. It holds packages: write
+#     and id-token: write only.
+#
+# A copy is signed keyless under the identity
+# https://github.com/NCodeGroup/identity-platform/.github/workflows/mirror-images.yml@refs/heads/main and the issuer
+# https://token.actions.githubusercontent.com, which the admission policy admits. Nothing is ever deleted from the
+# mirror, so an image a cluster still runs stays there when the list moves on. Each new package starts private: make it
+# public on its page, Package settings > Change visibility > Public, as the copy job's warning says, so nodes pull it
+# without a credential. Actions are pinned to a full commit SHA with the tag in a comment, and cosign, Grype and crane
+# each to one release, which the tool-pins workflow reports when it falls behind.
+name: mirror-images
+
+on:
+  pull_request:
+    paths:
+      - .github/mirror-images.json
+      - .github/workflows/mirror-images.yml
+      - build/Get-MirrorImage.ps1
+  push:
+    branches: [main]
+    paths:
+      - .github/mirror-images.json
+      - .github/workflows/mirror-images.yml
+      - build/Get-MirrorImage.ps1
+  workflow_dispatch:
+
+permissions: {}
+
+# A run on main waits for the one before it rather than racing it to the registry; a newer push to a pull request
+# cancels the run it supersedes.
+concurrency:
+  group: mirror-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  list:
+    name: Read the mirror list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      images: ${{ steps.read.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read and check the list
+        id: read
+        shell: pwsh
+        run: ./build/Get-MirrorImage.ps1
+
+  check:
+    name: Verify and scan ${{ matrix.image.Source }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.list.outputs.images) }}
+    env:
+      SOURCE: ${{ matrix.image.Source }}
+      IDENTITY: ${{ matrix.image.Identity }}
+      ISSUER: ${{ matrix.image.Issuer }}
+      UNVERIFIED: ${{ matrix.image.Unverified }}
+      ACCEPTED: ${{ join(matrix.image.Accepted, ' ') }}
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      # A publisher that signed with a Cosign older than v3 stored its signature in the older format, which cosign
+      # verifies only when told to, so each format is tried in turn.
+      - name: Verify the publisher's signature
+        shell: pwsh
+        run: |
+          if (-not $env:IDENTITY) { "::notice title=No publisher signature verified::${env:SOURCE}: $env:UNVERIFIED"; exit 0 }
+          cosign verify $env:SOURCE --certificate-identity-regexp $env:IDENTITY --certificate-oidc-issuer $env:ISSUER
+          if (-not $LASTEXITCODE) { exit 0 }
+          cosign verify $env:SOURCE --certificate-identity-regexp $env:IDENTITY --certificate-oidc-issuer $env:ISSUER --new-bundle-format=false
+          if ($LASTEXITCODE) { throw "No signature of $env:SOURCE verifies for an identity that matches $env:IDENTITY from $env:ISSUER, in either format: nothing is copied." }
+      # Grype's release archive is checked against the SHA-256 pinned here before it runs.
+      - name: Install Grype
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'grype.tar.gz'
+          Invoke-WebRequest -TimeoutSec 120 -OutFile $archive -Uri 'https://github.com/anchore/grype/releases/download/v0.124.0/grype_0.124.0_linux_amd64.tar.gz'
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -cne 'eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe') { throw "Grype v0.124.0's archive has the SHA-256 $hash, not the one this workflow pins." }
+          $folder = Join-Path $env:RUNNER_TEMP 'grype'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          tar -xzf $archive -C $folder grype; if ($LASTEXITCODE) { throw "tar failed with exit code $LASTEXITCODE extracting Grype." }
+          $folder >> $env:GITHUB_PATH
+      # The clusters run linux/amd64 (production) and linux/arm64 (the lab). A fixed vulnerability of high severity or
+      # above fails the scan unless the entry's accepted list names it.
+      - name: Scan each platform's image
+        shell: pwsh
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'grype.yaml'
+          $ids = @($env:ACCEPTED.Split(' ', [StringSplitOptions]::RemoveEmptyEntries))
+          $lines = if ($ids.Count) { @('ignore:') + @($ids | ForEach-Object { "  - vulnerability: $_" }) } else { @('ignore: []') }
+          Set-Content -LiteralPath $config -Value $lines
+          $failed = @()
+          foreach ($platform in 'linux/amd64', 'linux/arm64') {
+            grype "registry:$env:SOURCE" --platform $platform --config $config --only-fixed --fail-on high --output table
+            if ($LASTEXITCODE) { $failed += $platform }
+          }
+          if ($failed.Count) { throw "Grype failed with a fixed vulnerability of high severity or above, or an error, for $env:SOURCE on $($failed -join ', '): nothing is copied. Take a newer image, or accept the vulnerability in .github/mirror-images.json with its reason." }
+
+  copy:
+    name: Copy and sign ${{ matrix.image.Source }}
+    needs: [list, check]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'NCodeGroup/identity-platform'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      id-token: write
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.list.outputs.images) }}
+    env:
+      SOURCE: ${{ matrix.image.Source }}
+      TARGET: ${{ matrix.image.Target }}
+      TAG: ${{ matrix.image.Tag }}
+      DIGEST: ${{ matrix.image.Digest }}
+      IDENTITY: ${{ github.server_url }}/${{ github.workflow_ref }}
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      # crane's release archive is checked against the SHA-256 pinned here before anything is pushed.
+      - name: Install crane
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'go-containerregistry.tar.gz'
+          Invoke-WebRequest -TimeoutSec 120 -OutFile $archive -Uri 'https://github.com/google/go-containerregistry/releases/download/v0.22.1/go-containerregistry_Linux_x86_64.tar.gz'
+          $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($hash -cne '0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0') { throw "crane v0.22.1's archive has the SHA-256 $hash, not the one this workflow pins: nothing is pushed." }
+          $folder = Join-Path $env:RUNNER_TEMP 'crane'
+          New-Item -ItemType Directory -Force -Path $folder | Out-Null
+          tar -xzf $archive -C $folder crane; if ($LASTEXITCODE) { throw "tar failed with exit code $LASTEXITCODE extracting crane." }
+          $folder >> $env:GITHUB_PATH
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.7
+      # crane writes the login to the Docker configuration, which cosign reads too.
+      - name: Log in to the GitHub container registry
+        shell: pwsh
+        env:
+          ACTOR: ${{ github.actor }}
+          TOKEN: ${{ github.token }}
+        run: |
+          $env:TOKEN | crane auth login ghcr.io --username $env:ACTOR --password-stdin
+          if ($LASTEXITCODE) { throw "crane auth login failed with exit code $LASTEXITCODE." }
+      # crane copies the index and every image it lists byte for byte, so the copy keeps the publisher's digest.
+      - name: Copy the image with its digest
+        shell: pwsh
+        run: |
+          crane copy $env:SOURCE "$($env:TARGET):$($env:TAG)"
+          if ($LASTEXITCODE) { throw "crane copy failed with exit code $LASTEXITCODE for $env:SOURCE." }
+          $copied = "$(crane digest "$($env:TARGET):$($env:TAG)")".Trim()
+          if ($LASTEXITCODE) { throw "crane digest failed with exit code $LASTEXITCODE for $($env:TARGET):$($env:TAG)." }
+          if ($copied -cne $env:DIGEST) { throw "$($env:TARGET):$($env:TAG) has the digest $copied, not the publisher's $env:DIGEST." }
+      # Any failure of the pre-check verify counts as not signed yet, so the digest is signed: a second keyless
+      # signature is harmless, and the verify step after this one fails the job on any digest that doesn't verify.
+      - name: Sign the index and each image it lists
+        shell: pwsh
+        run: |
+          $manifest = crane manifest "$($env:TARGET)@$($env:DIGEST)"
+          if ($LASTEXITCODE) { throw "crane manifest failed with exit code $LASTEXITCODE for $($env:TARGET)@$($env:DIGEST)." }
+          $index = $manifest | ConvertFrom-Json
+          $subjects = @($env:DIGEST)
+          if ($index.PSObject.Properties['manifests']) { $subjects += @($index.manifests | ForEach-Object { "$($_.digest)" }) }
+          "SUBJECTS=$($subjects -join ' ')" >> $env:GITHUB_ENV
+          foreach ($subject in $subjects) {
+            $null = cosign verify "$($env:TARGET)@$subject" --certificate-identity $env:IDENTITY --certificate-oidc-issuer $env:ISSUER 2>&1
+            if (-not $LASTEXITCODE) { "$($env:TARGET)@$subject is signed already."; continue }
+            cosign sign --yes "$($env:TARGET)@$subject"
+            if ($LASTEXITCODE) { throw "cosign sign failed with exit code $LASTEXITCODE for $($env:TARGET)@$subject." }
+          }
+      # The verify with the job's registry login fails the job. The anonymous verify only warns: a new package starts
+      # private until someone makes it public on its page, and nodes pull only a public one without a credential.
+      - name: Verify the signatures
+        shell: pwsh
+        run: |
+          foreach ($subject in $env:SUBJECTS.Split(' ')) {
+            cosign verify "$($env:TARGET)@$subject" --certificate-identity $env:IDENTITY --certificate-oidc-issuer $env:ISSUER
+            if ($LASTEXITCODE) { throw "cosign verify failed with exit code $LASTEXITCODE for $($env:TARGET)@$subject." }
+          }
+          $anonymous = Join-Path $env:RUNNER_TEMP "anonymous-$([guid]::NewGuid())"
+          New-Item -ItemType Directory -Path $anonymous | Out-Null
+          $env:DOCKER_CONFIG = $anonymous
+          cosign verify "$($env:TARGET)@$($env:DIGEST)" --certificate-identity $env:IDENTITY --certificate-oidc-issuer $env:ISSUER
+          if ($LASTEXITCODE) { "::warning title=Mirror package not public::$($env:TARGET) can't be read without a registry login: make it public on its package page, Package settings > Change visibility > Public, so every node pulls it without a credential (ADR-1569)." }
