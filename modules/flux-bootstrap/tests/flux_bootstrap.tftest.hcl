@@ -157,3 +157,40 @@ run "rejects_an_interval_in_words" {
 
   expect_failures = [var.sync]
 }
+
+run "pulls_images_from_their_publishers_without_a_mirror" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(helm_release.instance.values[0]).instance.distribution.registry == "ghcr.io/fluxcd" && yamldecode(helm_release.operator.values[0]).image.repository == "ghcr.io/controlplaneio-fluxcd/flux-operator"
+    error_message = "Without a mirror, Flux and the operator must come from their publishers' registries."
+  }
+}
+
+run "pulls_every_image_from_the_mirror" {
+  command = plan
+
+  variables {
+    image_mirror = "ghcr.io/example/mirror"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.instance.values[0]).instance.distribution.registry == "ghcr.io/example/mirror/ghcr.io/fluxcd" && yamldecode(helm_release.instance.values[0]).instance.distribution.variant == "upstream-alpine"
+    error_message = "Flux's images must come from the mirror's copy of ghcr.io/fluxcd, as the upstream-alpine variant."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.operator.values[0]).image.repository == "ghcr.io/example/mirror/ghcr.io/controlplaneio-fluxcd/flux-operator"
+    error_message = "The operator's image must come from the mirror."
+  }
+}
+
+run "rejects_a_mirror_with_a_trailing_slash" {
+  command = plan
+
+  variables {
+    image_mirror = "ghcr.io/example/mirror/"
+  }
+
+  expect_failures = [var.image_mirror]
+}

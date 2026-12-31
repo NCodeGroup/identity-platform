@@ -41,6 +41,17 @@ variable "operator_version" {
   }
 }
 
+variable "image_mirror" {
+  description = "Registry path that mirrors the operator's and Flux's images as `<image_mirror>/<registry>/<repository>`, such as `ghcr.io/ncodegroup/mirror`, or null to pull them from their publishers' registries."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.image_mirror == null || can(regex("^[a-z0-9]+([.-][a-z0-9]+)*(:[0-9]+)?(/[a-z0-9]+([._-][a-z0-9]+)*)*$", var.image_mirror))
+    error_message = "image_mirror must be a registry host and path in lower case, such as ghcr.io/ncodegroup/mirror, without a trailing slash."
+  }
+}
+
 variable "cluster_settings" {
   description = "Values the cluster's Kustomizations substitute through `postBuild.substituteFrom`, written to the `flux-system/cluster-settings` ConfigMap. Never a secret."
   type        = map(string)

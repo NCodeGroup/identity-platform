@@ -2,11 +2,18 @@ locals {
   namespace  = "flux-system"
   repository = "oci://ghcr.io/controlplaneio-fluxcd/charts"
 
+  # With a mirror, each image is pulled from <image_mirror>/<registry>/<repository> (ADR-1569); the variant names the
+  # upstream images, whose digests the operator's manifests pin, as a mirror of ghcr.io/fluxcd needs.
+  image_prefix   = var.image_mirror == null ? "" : "${var.image_mirror}/"
+  flux_registry  = "${local.image_prefix}ghcr.io/fluxcd"
+  operator_image = "${local.image_prefix}ghcr.io/controlplaneio-fluxcd/flux-operator"
+
   instance_values = {
     instance = {
       distribution = {
         version  = var.flux_version
-        registry = "ghcr.io/fluxcd"
+        registry = local.flux_registry
+        variant  = "upstream-alpine"
         artifact = "oci://ghcr.io/controlplaneio-fluxcd/flux-operator-manifests:v${var.operator_version}"
       }
       components = ["source-controller", "kustomize-controller", "helm-controller", "notification-controller"]
@@ -35,6 +42,7 @@ resource "helm_release" "operator" {
   chart            = "flux-operator"
   version          = var.operator_version
   timeout          = 900
+  values           = [yamlencode({ image = { repository = local.operator_image } })]
 }
 
 resource "helm_release" "instance" {
