@@ -57,9 +57,10 @@ the repository is public on purpose, so the platform's security must not depend 
   ([ADR-1557](https://github.com/NCodeGroup/identity/blob/main/docs/decisions/1557-the-hosted-platform-keeps-backups-for-at-most-14-days.md)).
 - **R7.** The platform's zone is signed, and its mail is receive-only. `modules/cloudflare-zone` turns DNSSEC on,
   publishes CAA records that name only the configured certificate authorities, for wildcard names too, with an `iodef`
-  address, turns Universal SSL off so Cloudflare adds no CAA records of its own, and publishes DMARC `p=reject` with
-  strict alignment for the apex and its subdomains. `live/global` forwards only the exact aliases it lists, without
-  plus-addressing, and drops all other mail.
+  address, turns Universal SSL off so Cloudflare adds no CAA records of its own, except on a zone that only redirects,
+  whose CAA records then name Cloudflare's CAs too, and publishes DMARC `p=reject` with strict alignment for the apex
+  and its subdomains. A zone that receives no mail publishes a null MX record and an SPF record that authorizes no
+  sender. `live/global` forwards only the exact aliases it lists, without plus-addressing, and drops all other mail.
 - **R8.** Workflows run with the least they need. The default workflow token only reads and can't approve a pull
   request; only selected actions run, each pinned by its full commit SHA, which the repository requires
   (`modules/github-repository`); every checkout keeps no credentials, except the one in `tag-release`'s tagging job,
@@ -166,8 +167,9 @@ platform ([SECURITY.md](../SECURITY.md)).
   environments (R5); the `protected_by_default` and `protection_follows_variable` runs and
   `modules/aws-backup-bucket`'s `bucket_is_locked_in_compliance_mode`, `backups_expire_when_their_retention_ends` and
   `writer_cannot_lengthen_retention` (R6); `modules/cloudflare-zone`'s `zone_is_signed_and_hardened` and
-  `live/global`'s `every_alias_forwards_to_the_owner` and `unknown_recipients_are_dropped` (R7); and
-  `modules/github-repository`'s `repository_is_hardened` (R8). Each runs in `validate`.
+  `a_zone_without_mail_refuses_it`, and `live/global`'s `every_alias_forwards_to_the_owner` and
+  `unknown_recipients_are_dropped` (R7); and `modules/github-repository`'s `repository_is_hardened` (R8). Each runs
+  in `validate`.
 - **Static analysis:** with `.github/workflows/codeql.yml`, which runs CodeQL on every pull request, a fork's too, or
   else CodeQL's default setup configured and analyzing at least one language, the repository ruleset blocks a pull
   request that adds a CodeQL alert at warning level or above, or a security alert of any severity
