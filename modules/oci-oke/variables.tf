@@ -56,7 +56,7 @@ variable "node_pool" {
 }
 
 variable "api_client_cidrs" {
-  description = "CIDR blocks the OCI Bastion admits. The API endpoint is private, so a bastion session is the only way to reach it from outside the VCN."
+  description = "CIDR blocks the OCI Bastion admits. The API endpoint is private, so a bastion session is the only way to reach it from outside the VCN. `0.0.0.0/0` opens the bastion to the whole internet: list only the addresses that start sessions."
   type        = list(string)
 
   validation {

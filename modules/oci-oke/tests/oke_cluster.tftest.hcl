@@ -227,3 +227,73 @@ run "rejects_bad_kubernetes_version" {
 
   expect_failures = [var.kubernetes_version]
 }
+
+run "rejects_an_uppercase_name" {
+  command = plan
+
+  variables {
+    name = "Example-Lab"
+  }
+
+  expect_failures = [var.name]
+}
+
+run "rejects_a_compartment_id_that_is_not_a_compartment" {
+  command = plan
+
+  variables {
+    compartment_id = "ocid1.vcn.oc1..example"
+  }
+
+  expect_failures = [var.compartment_id]
+}
+
+run "rejects_no_availability_domain" {
+  command = plan
+
+  variables {
+    availability_domains = []
+  }
+
+  expect_failures = [var.availability_domains]
+}
+
+run "rejects_four_availability_domains" {
+  command = plan
+
+  variables {
+    availability_domains = ["Abcd:PHX-AD-1", "Abcd:PHX-AD-2", "Abcd:PHX-AD-3", "Abcd:PHX-AD-4"]
+  }
+
+  expect_failures = [var.availability_domains]
+}
+
+run "rejects_a_load_balancer_source_that_is_not_a_cidr" {
+  command = plan
+
+  variables {
+    load_balancer_allowed_cidrs = ["anywhere"]
+  }
+
+  expect_failures = [var.load_balancer_allowed_cidrs]
+}
+
+run "rejects_a_pods_cidr_without_a_prefix_length" {
+  command = plan
+
+  variables {
+    pods_cidr = "10.244.0.0"
+  }
+
+  expect_failures = [var.pods_cidr]
+}
+
+run "rejects_a_services_cidr_without_a_prefix_length" {
+  command = plan
+
+  variables {
+    services_cidr = "10.96.0.0"
+  }
+
+  expect_failures = [var.services_cidr]
+}

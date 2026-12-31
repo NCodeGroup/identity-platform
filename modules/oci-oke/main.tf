@@ -373,7 +373,7 @@ resource "oci_core_subnet" "load_balancers" {
   freeform_tags              = local.tags
 }
 
-# A Basic cluster has no control-plane charge; Enhanced costs $0.10 an hour (ADR-1521).
+# A Basic cluster has no control-plane charge; an Enhanced cluster's control plane is charged (ADR-1521).
 resource "oci_containerengine_cluster" "this" {
   compartment_id     = var.compartment_id
   name               = var.name

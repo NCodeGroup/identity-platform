@@ -30,7 +30,7 @@ module "cluster" {
   compartment_id       = var.compartment_id
   kubernetes_version   = "v1.34.1"
   availability_domains = ["Abcd:PHX-AD-1", "Abcd:PHX-AD-2"]
-  api_client_cidrs     = ["0.0.0.0/0"]
+  api_client_cidrs     = ["203.0.113.0/24"]
 
   node_pool = {
     shape         = "VM.Standard.A1.Flex"
@@ -90,7 +90,7 @@ module "cluster" {
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| api\_client\_cidrs | CIDR blocks the OCI Bastion admits. The API endpoint is private, so a bastion session is the only way to reach it from outside the VCN. | `list(string)` | n/a | yes |
+| api\_client\_cidrs | CIDR blocks the OCI Bastion admits. The API endpoint is private, so a bastion session is the only way to reach it from outside the VCN. `0.0.0.0/0` opens the bastion to the whole internet: list only the addresses that start sessions. | `list(string)` | n/a | yes |
 | availability\_domains | Availability domains the node pool spreads its nodes over (for example `Abcd:PHX-AD-1`). | `list(string)` | n/a | yes |
 | compartment\_id | OCID of the compartment that holds the cluster and its network. | `string` | n/a | yes |
 | kubernetes\_version | Kubernetes version of the control plane and the node pool, as OKE names it (for example `v1.34.1`). | `string` | n/a | yes |
