@@ -6,8 +6,9 @@
 .DESCRIPTION
     Reads the pins of OpenTofu (`.opentofu-version`), terraform-docs (`.terraform-docs-version`), Trivy
     (`.trivy-version`) and tenv, uv and pre-commit (`build/Install-Tools.ps1`), and each tool's GitHub releases through
-    `gh api`. A pin is behind when upstream has a newer stable release that is at least seven days old, the cooldown
-    `.github/dependabot.yml` waits. Gitleaks is left out: Dependabot's pre-commit ecosystem moves its pin.
+    `gh api`, or without a token when an IP allow list refuses the job's token, as aquasecurity's does from a
+    GitHub-hosted runner. A pin is behind when upstream has a newer stable release that is at least seven days old,
+    the cooldown `.github/dependabot.yml` waits. Gitleaks is left out: Dependabot's pre-commit ecosystem moves its pin.
 
     It prints one line per tool, writes a table to the job summary when `GITHUB_STEP_SUMMARY` is set, and writes a
     workflow warning for each pin that is behind and each release list it can't read. It exits 0 either way, so the
@@ -81,13 +82,27 @@ function Compare-ToolPin([pscustomobject]$Pin, [object]$Newest) {
     }
 }
 
+# Reads a repository's newest releases through gh api, with the job's token. An organization whose IP allow list
+# refuses that token, as aquasecurity's refuses a GitHub-hosted runner's, answers 403, so a list gh api can't read is
+# read again without a token, as anyone may read a public repository's, under the lower unauthenticated rate limit.
 function Get-GitHubRelease([string]$Repository) {
+    $PSNativeCommandUseErrorActionPreference = $false
     $json = gh api "repos/$Repository/releases?per_page=50"
-    if ($LASTEXITCODE -ne 0) {
-        throw "gh api repos/$Repository/releases failed with exit code $LASTEXITCODE"
+    if ($LASTEXITCODE -eq 0) {
+        return @($json | ConvertFrom-Json -DateKind String)
     }
 
-    @($json | ConvertFrom-Json -DateKind String)
+    $exitCode = $LASTEXITCODE
+    Write-Host "gh api repos/$Repository/releases failed with exit code $exitCode; reading them without a token."
+    $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+    try {
+        $response = Invoke-WebRequest -Uri "https://api.github.com/repos/$Repository/releases?per_page=50" -Headers $headers -TimeoutSec 60
+    }
+    catch {
+        throw "gh api repos/$Repository/releases failed with exit code $exitCode, and reading them without a token failed: $($_.Exception.Message)"
+    }
+
+    @($response.Content | ConvertFrom-Json -DateKind String)
 }
 
 function Invoke-ToolPinCheck([string]$Root, [int]$CooldownDays) {

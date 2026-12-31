@@ -1,8 +1,9 @@
 #!/usr/bin/env pwsh
 #requires -version 7
 # Tests build/Get-ToolPinUpdate.ps1's functions: which pins it reads, which release counts as the newest past the
-# cooldown, and how a pin compares with it. The script is dot-sourced, which reads no release, and no case uses the
-# network.
+# cooldown, how a pin compares with it, and how a release list is read when gh api is refused. The script is
+# dot-sourced, which reads no release, and no case uses the network: the cases that read a release list stand in
+# for gh and Invoke-WebRequest with functions of their own.
 [CmdletBinding()]
 param()
 
@@ -100,6 +101,46 @@ Test-Case 'a release list that could not be read is Unknown' {
     $result = Compare-ToolPin $pin $null
     Assert-Equal $result.State 'Unknown' 'the state'
     Assert-Equal $result.Newest '' 'the newest release'
+}
+
+Test-Case 'a release list gh api is refused is read without a token' {
+    function gh { $global:LASTEXITCODE = 1 }
+    function Invoke-WebRequest([string]$Uri, [hashtable]$Headers, [int]$TimeoutSec) {
+        if ($Headers.ContainsKey('Authorization')) {
+            throw 'the request sent a token'
+        }
+        Assert-Equal $Uri 'https://api.github.com/repos/aquasecurity/trivy/releases?per_page=50' 'the URL'
+        [pscustomobject]@{ Content = '[{"tag_name":"v0.77.0","published_at":"2026-11-01T00:00:00Z","prerelease":false,"draft":false}]' }
+    }
+    $releases = @(Get-GitHubRelease 'aquasecurity/trivy')
+    Assert-Equal $releases.Count 1 'the number of releases'
+    Assert-Equal (Select-NewestRelease $releases $now 7).Tag 'v0.77.0' 'the newest release'
+}
+
+Test-Case 'a release list gh api reads is not read again without a token' {
+    function gh {
+        $global:LASTEXITCODE = 0
+        '[{"tag_name":"v1.13.10","published_at":"2026-11-01T00:00:00Z","prerelease":false,"draft":false}]'
+    }
+    function Invoke-WebRequest { throw 'the list was read again without a token' }
+    $releases = @(Get-GitHubRelease 'opentofu/opentofu')
+    Assert-Equal $releases.Count 1 'the number of releases'
+    Assert-Equal $releases[0].tag_name 'v1.13.10' 'the tag'
+}
+
+Test-Case 'a release list neither read reaches names both failures' {
+    function gh { $global:LASTEXITCODE = 1 }
+    function Invoke-WebRequest { throw 'API rate limit exceeded' }
+    $message = ''
+    try {
+        Get-GitHubRelease 'aquasecurity/trivy' | Out-Null
+    }
+    catch {
+        $message = $_.Exception.Message
+    }
+    if (-not ($message.Contains('exit code 1') -and $message.Contains('API rate limit exceeded'))) {
+        throw "the error is '$message'"
+    }
 }
 
 if ($failures -ne 0) {

@@ -144,9 +144,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # Without a token: aquasecurity's IP allow list refuses the job's token from a GitHub-hosted runner, and its
+      # public release assets need none. The archive is checked against the release's checksums file below.
       - name: Install Trivy
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           TRIVY_VERSION="$(tr -d '[:space:]' < .trivy-version)"
           number="${TRIVY_VERSION#v}"
@@ -154,7 +154,10 @@ jobs:
           mkdir -p "$dir"
           cd "$dir"
           archive="trivy_${number}_Linux-64bit.tar.gz"
-          gh release download "$TRIVY_VERSION" --repo aquasecurity/trivy --pattern "$archive" --pattern "trivy_${number}_checksums.txt"
+          base="https://github.com/aquasecurity/trivy/releases/download/${TRIVY_VERSION}"
+          for file in "$archive" "trivy_${number}_checksums.txt"; do
+            curl --fail --silent --show-error --location --retry 3 --retry-all-errors --output "$file" "$base/$file"
+          done
           grep " ${archive}\$" "trivy_${number}_checksums.txt" | sha256sum --check --strict
           tar -xzf "$archive" trivy
           echo "$dir" >> "$GITHUB_PATH"
