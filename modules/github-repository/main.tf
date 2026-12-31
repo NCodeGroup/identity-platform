@@ -1,3 +1,5 @@
+# The platform's infrastructure code is public on purpose (ADR-1132), so `public` is the default visibility.
+#trivy:ignore:GIT-0001
 resource "github_repository" "this" {
   name         = var.name
   description  = var.description

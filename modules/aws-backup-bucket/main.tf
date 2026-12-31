@@ -7,6 +7,9 @@ locals {
   })
 }
 
+# Access logs would need a bucket of their own: no role but the account's administrators can read the backups, and
+# Object Lock keeps each one until its retention ends.
+#trivy:ignore:AWS-0089
 resource "aws_s3_bucket" "this" {
   bucket              = var.bucket_name
   object_lock_enabled = true
@@ -63,10 +66,11 @@ resource "aws_s3_bucket_object_lock_configuration" "this" {
   depends_on = [aws_s3_bucket_versioning.this]
 }
 
+# SSE-S3 on purpose: a KMS key can be scheduled for deletion, which would make locked backups unreadable.
+#trivy:ignore:AWS-0132
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
-  # SSE-S3 on purpose: a KMS key can be scheduled for deletion, which would make locked backups unreadable.
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
