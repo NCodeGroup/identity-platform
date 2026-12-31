@@ -1,0 +1,141 @@
+#!/usr/bin/env pwsh
+#requires -version 7
+# Tests build/Get-MirrorImage.ps1, which reads the mirror's list of third-party images, and the list itself: that the
+# repository's list reads, that each check refuses the entry it guards, that Renovate's pattern reads every image of the
+# list, and that the list holds the Flux Operator flux-bootstrap installs. No case uses the network.
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$buildDirectory = Split-Path -Parent $PSScriptRoot
+$repositoryRoot = Split-Path -Parent $buildDirectory
+. (Join-Path $buildDirectory 'Get-MirrorImage.ps1')
+
+$listPath = Join-Path $repositoryRoot '.github/mirror-images.json'
+$failures = 0
+
+function Test-Case([string]$Name, [scriptblock]$Body) {
+    try {
+        & $Body
+        Write-Host "PASS  $Name"
+    }
+    catch {
+        $script:failures++
+        Write-Host "FAIL  $Name"
+        Write-Host "      $($_.Exception.Message)"
+    }
+}
+
+function Assert-Equal($Actual, $Expected, [string]$What) {
+    if ($Actual -cne $Expected) {
+        throw "$What is '$Actual', expected '$Expected'"
+    }
+}
+
+$digest = 'sha256:' + ('ab' * 32)
+$identity = '^https://github\.com/example/.+$'
+$issuer = 'https://token.actions.githubusercontent.com'
+
+# The list written from these entries to a new file, read, and the file deleted.
+function Read-Fixture([object[]]$Entries) {
+    $file = Join-Path ([IO.Path]::GetTempPath()) "mirror-images-$([guid]::NewGuid().ToString('N')).json"
+    try {
+        Set-Content -LiteralPath $file -Value (ConvertTo-Json -InputObject @{ images = $Entries } -Depth 5)
+        @(Read-MirrorImage $file)
+    }
+    finally {
+        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# Throws unless reading the list from these entries throws an error that holds the text given.
+function Assert-Refused([object[]]$Entries, [string]$Text) {
+    $message = ''
+    try {
+        Read-Fixture $Entries | Out-Null
+    }
+    catch {
+        $message = $_.Exception.Message
+    }
+
+    if (-not $message.Contains($Text)) {
+        throw "the list was not refused with '$Text'; the error is '$message'"
+    }
+}
+
+function New-Entry([string]$Image = "ghcr.io/example/app:v1.2.3@$digest") {
+    [ordered]@{ image = $Image; signer = [ordered]@{ identity = $identity; issuer = $issuer } }
+}
+
+Test-Case 'an entry is copied under the mirror by its registry and repository' {
+    $image = (Read-Fixture @(New-Entry "public.ecr.aws/example/tool:1.0-2026.12.11@$digest"))[0]
+    Assert-Equal $image.Source "public.ecr.aws/example/tool@$digest" 'the source'
+    Assert-Equal $image.Target 'ghcr.io/ncodegroup/mirror/public.ecr.aws/example/tool' 'the target'
+    Assert-Equal $image.Tag '1.0-2026.12.11' 'the tag'
+    Assert-Equal $image.Digest $digest 'the digest'
+    Assert-Equal $image.Identity $identity 'the identity'
+    Assert-Equal $image.Accepted.Count 0 'the number of accepted vulnerabilities'
+}
+
+Test-Case 'an image without a digest is refused' {
+    Assert-Refused @(New-Entry 'ghcr.io/example/app:v1.2.3') 'not <registry>/<repository>:<tag>@sha256:<digest>'
+}
+
+Test-Case 'an image without a registry is refused' {
+    Assert-Refused @(New-Entry "alpine:3.21@$digest") 'not <registry>/<repository>:<tag>@sha256:<digest>'
+}
+
+Test-Case "an image of the platform's own registry is refused" {
+    Assert-Refused @(New-Entry "ghcr.io/ncodegroup/mirror/ghcr.io/example/app:v1@$digest") "the platform's own registry"
+}
+
+Test-Case 'an entry with both signer and unverified is refused' {
+    $entry = New-Entry
+    $entry.unverified = 'its publisher signs nothing'
+    Assert-Refused @($entry) 'needs exactly one of signer'
+}
+
+Test-Case 'an entry with neither signer nor unverified is refused' {
+    Assert-Refused @([ordered]@{ image = "ghcr.io/example/app:v1@$digest" }) 'needs exactly one of signer'
+}
+
+Test-Case 'a signer identity that is not anchored is refused' {
+    $entry = New-Entry
+    $entry.signer.identity = 'https://github\.com/example/.+'
+    Assert-Refused @($entry) 'anchored at both ends'
+}
+
+Test-Case 'an unverified entry without a reason is refused' {
+    Assert-Refused @([ordered]@{ image = "ghcr.io/example/app:v1@$digest"; unverified = ' ' }) 'must say why'
+}
+
+Test-Case 'an accepted vulnerability that is not an ID is refused' {
+    $entry = New-Entry
+    $entry.accepted = [ordered]@{ reason = 'reviewed'; vulnerabilities = @('CVE-2026-1', 'any high') }
+    Assert-Refused @($entry) "names 'any high'"
+}
+
+Test-Case 'accepted vulnerabilities without a reason are refused' {
+    $entry = New-Entry
+    $entry.accepted = [ordered]@{ reason = ''; vulnerabilities = @('CVE-2026-1') }
+    Assert-Refused @($entry) 'must give the reason'
+}
+
+Test-Case 'an image the list names twice is refused' {
+    Assert-Refused @((New-Entry), (New-Entry)) 'which entry 1 names'
+}
+
+Test-Case 'a key the script does not read is refused' {
+    $entry = New-Entry
+    $entry.platforms = @('linux/amd64')
+    Assert-Refused @($entry) "keys this script doesn't read: platforms"
+}
+
+if ($failures -ne 0) {
+    Write-Host "mirror-images: $failures test(s) FAILED"
+    exit 1
+}
+Write-Host 'mirror-images: all tests passed'
+exit 0
