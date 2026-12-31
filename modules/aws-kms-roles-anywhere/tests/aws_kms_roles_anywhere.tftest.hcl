@@ -105,8 +105,8 @@ run "accepts_the_session_duration_edges" {
   }
 
   assert {
-    condition     = output.profile_arn != null
-    error_message = "A 900-second session must be accepted."
+    condition     = module.role.session_duration_seconds == 900
+    error_message = "A 900-second session must reach the profile of the component's aws-roles-anywhere-role."
   }
 }
 

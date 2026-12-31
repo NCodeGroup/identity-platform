@@ -156,3 +156,46 @@ run "rejects_a_short_secret" {
 
   expect_failures = [var.generated_secrets]
 }
+
+run "protection_can_be_turned_off" {
+  command = plan
+
+  variables {
+    deletion_protection = false
+  }
+
+  assert {
+    condition     = aws_iam_role.reader.tags["deletion_protection"] == "false"
+    error_message = "A disposable prefix's resources must be tagged as unprotected."
+  }
+}
+
+run "rejects_an_uppercase_name" {
+  command = plan
+
+  variables {
+    name = "Example-Lab"
+  }
+
+  expect_failures = [var.name]
+}
+
+run "rejects_a_deletion_window_of_6_days" {
+  command = plan
+
+  variables {
+    deletion_window_in_days = 6
+  }
+
+  expect_failures = [var.deletion_window_in_days]
+}
+
+run "rejects_a_deletion_window_of_31_days" {
+  command = plan
+
+  variables {
+    deletion_window_in_days = 31
+  }
+
+  expect_failures = [var.deletion_window_in_days]
+}

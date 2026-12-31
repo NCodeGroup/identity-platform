@@ -75,7 +75,7 @@ run "tags_merge_caller_tags" {
   }
 
   assert {
-    condition     = aws_iam_role.this.tags["environment"] == "lab" && aws_iam_role.this.tags["component"] == "aws-roles-anywhere-role" && aws_iam_role.this.tags["role"] == "workload-identity" && aws_iam_role.this.tags["data_classification"] == "internal"
+    condition     = aws_iam_role.this.tags["environment"] == "lab" && aws_iam_role.this.tags["component"] == "aws-roles-anywhere-role" && aws_iam_role.this.tags["role"] == "workload-identity" && aws_iam_role.this.tags["data_classification"] == "restricted"
     error_message = "Caller tags must merge with the component's tags."
   }
 }
@@ -85,11 +85,11 @@ run "tags_carry_the_purpose_and_classification" {
 
   variables {
     purpose             = "root-key-access"
-    data_classification = "restricted"
+    data_classification = "confidential"
   }
 
   assert {
-    condition     = aws_iam_role.this.tags["role"] == "root-key-access" && aws_iam_role.this.tags["data_classification"] == "restricted" && aws_rolesanywhere_trust_anchor.this.tags["role"] == "root-key-access" && aws_rolesanywhere_profile.this.tags["data_classification"] == "restricted"
+    condition     = aws_iam_role.this.tags["role"] == "root-key-access" && aws_iam_role.this.tags["data_classification"] == "confidential" && aws_rolesanywhere_trust_anchor.this.tags["role"] == "root-key-access" && aws_rolesanywhere_profile.this.tags["data_classification"] == "confidential"
     error_message = "Every resource must carry the purpose as its role tag and the given data classification."
   }
 }
@@ -152,4 +152,60 @@ run "rejects_a_session_longer_than_an_hour" {
   }
 
   expect_failures = [var.session_duration_seconds]
+}
+
+run "rejects_a_session_shorter_than_900_seconds" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 899
+  }
+
+  expect_failures = [var.session_duration_seconds]
+}
+
+run "rejects_a_session_of_3601_seconds" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 3601
+  }
+
+  expect_failures = [var.session_duration_seconds]
+}
+
+run "accepts_a_900_second_session" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 900
+  }
+
+  assert {
+    condition     = aws_rolesanywhere_profile.this.duration_seconds == 900 && output.session_duration_seconds == 900 && aws_iam_role.this.max_session_duration == 3600
+    error_message = "The profile must take the shortest duration and the role must stay at one hour."
+  }
+}
+
+run "accepts_a_3600_second_session" {
+  command = plan
+
+  variables {
+    session_duration_seconds = 3600
+  }
+
+  assert {
+    condition     = aws_rolesanywhere_profile.this.duration_seconds == 3600 && output.session_duration_seconds == 3600 && aws_iam_role.this.max_session_duration == 3600
+    error_message = "The profile and the role must both allow one-hour sessions."
+  }
+}
+
+run "rejects_an_uppercase_name" {
+  command = plan
+
+  variables {
+    name = "Example-Lab"
+  }
+
+  expect_failures = [var.name]
 }

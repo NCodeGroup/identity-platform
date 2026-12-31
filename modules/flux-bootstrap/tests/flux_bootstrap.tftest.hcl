@@ -128,3 +128,32 @@ run "rejects_bad_operator_version" {
 
   expect_failures = [var.operator_version]
 }
+
+run "rejects_an_absolute_path" {
+  command = plan
+
+  variables {
+    sync = {
+      url  = "https://github.com/ExampleOrg/example-infra"
+      ref  = "refs/tags/v1.2.3"
+      path = "/kubernetes/clusters/example"
+    }
+  }
+
+  expect_failures = [var.sync]
+}
+
+run "rejects_an_interval_in_words" {
+  command = plan
+
+  variables {
+    sync = {
+      url      = "https://github.com/ExampleOrg/example-infra"
+      ref      = "refs/tags/v1.2.3"
+      path     = "kubernetes/clusters/example"
+      interval = "5 minutes"
+    }
+  }
+
+  expect_failures = [var.sync]
+}

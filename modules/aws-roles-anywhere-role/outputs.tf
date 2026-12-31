@@ -12,3 +12,8 @@ output "role_arn" {
   description = "ARN of the IAM role the workload assumes."
   value       = aws_iam_role.this.arn
 }
+
+output "session_duration_seconds" {
+  description = "Lifetime, in seconds, of the credentials the Roles Anywhere profile issues."
+  value       = aws_rolesanywhere_profile.this.duration_seconds
+}

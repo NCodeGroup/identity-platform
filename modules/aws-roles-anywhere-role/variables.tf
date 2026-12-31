@@ -63,7 +63,7 @@ variable "purpose" {
 variable "data_classification" {
   description = "Classification of the data the role reaches, used as the `data_classification` tag of every resource."
   type        = string
-  default     = "internal"
+  default     = "restricted"
 
   validation {
     condition     = contains(["public", "internal", "confidential", "restricted"], var.data_classification)

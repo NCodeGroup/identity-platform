@@ -67,7 +67,7 @@ module "external_secrets_identity" {
 | name | Name of the IAM role, the Roles Anywhere trust anchor, and the Roles Anywhere profile (for example `example-lab-external-secrets`). | `string` | n/a | yes |
 | policy\_json | IAM policy of the role: everything the workload may do. | `string` | n/a | yes |
 | workload\_ca\_certificate\_pem | PEM of the public certificate of the CA that signs the workload's client certificate. The trust anchor trusts exactly this CA. | `string` | n/a | yes |
-| data\_classification | Classification of the data the role reaches, used as the `data_classification` tag of every resource. | `string` | `"internal"` | no |
+| data\_classification | Classification of the data the role reaches, used as the `data_classification` tag of every resource. | `string` | `"restricted"` | no |
 | purpose | Purpose of the role, used as the `role` tag of every resource (for example `root-key-access`). | `string` | `"workload-identity"` | no |
 | session\_duration\_seconds | Lifetime of the credentials the Roles Anywhere profile issues (900-3600 seconds); the role itself allows sessions up to 3600 seconds. | `number` | `3600` | no |
 | tags | Tags applied to every resource. | `map(string)` | `{}` | no |
@@ -78,6 +78,7 @@ module "external_secrets_identity" {
 | ---- | ----------- |
 | profile\_arn | ARN of the Roles Anywhere profile. |
 | role\_arn | ARN of the IAM role the workload assumes. |
+| session\_duration\_seconds | Lifetime, in seconds, of the credentials the Roles Anywhere profile issues. |
 | trust\_anchor\_arn | ARN of the Roles Anywhere trust anchor. |
 <!-- prettier-ignore-end -->
 <!-- END_TF_DOCS -->
