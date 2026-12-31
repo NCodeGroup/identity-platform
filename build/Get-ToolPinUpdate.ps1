@@ -85,11 +85,13 @@ function Compare-ToolPin([pscustomobject]$Pin, [object]$Newest) {
 # Reads a repository's newest releases through gh api, with the job's token. An organization whose IP allow list
 # refuses that token, as aquasecurity's refuses a GitHub-hosted runner's, answers 403, so a list gh api can't read is
 # read again without a token, as anyone may read a public repository's, under the lower unauthenticated rate limit.
+# ConvertFrom-Json reads each published_at as a UTC DateTime, which Select-NewestRelease casts to a DateTimeOffset, so
+# the script runs on every PowerShell 7: its -DateKind parameter, which would keep the date a string, needs 7.5.
 function Get-GitHubRelease([string]$Repository) {
     $PSNativeCommandUseErrorActionPreference = $false
     $json = gh api "repos/$Repository/releases?per_page=50"
     if ($LASTEXITCODE -eq 0) {
-        return @($json | ConvertFrom-Json -DateKind String)
+        return @($json | ConvertFrom-Json)
     }
 
     $exitCode = $LASTEXITCODE
@@ -102,7 +104,7 @@ function Get-GitHubRelease([string]$Repository) {
         throw "gh api repos/$Repository/releases failed with exit code $exitCode, and reading them without a token failed: $($_.Exception.Message)"
     }
 
-    @($response.Content | ConvertFrom-Json -DateKind String)
+    @($response.Content | ConvertFrom-Json)
 }
 
 function Invoke-ToolPinCheck([string]$Root, [int]$CooldownDays) {

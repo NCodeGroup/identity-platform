@@ -81,10 +81,29 @@ Test-Case 'no release past the cooldown gives none' {
     Assert-Equal ($null -eq (Select-NewestRelease $releases $now 7)) $true 'no release'
 }
 
-Test-Case 'a pin behind the newest release is Behind, with or without a leading v' {
+Test-Case 'a release exactly seven days old is past the cooldown' {
+    $releases = @(
+        (New-Release 'v1.3.0' '2026-12-23T00:00:00Z'),
+        (New-Release 'v1.2.0' '2026-12-01T00:00:00Z')
+    )
+    Assert-Equal (Select-NewestRelease $releases $now 7).Tag 'v1.3.0' 'the newest release'
+}
+
+Test-Case 'a release a second inside the cooldown is skipped' {
+    $releases = @(
+        (New-Release 'v1.3.0' '2026-12-23T00:00:01Z'),
+        (New-Release 'v1.2.0' '2026-12-01T00:00:00Z')
+    )
+    Assert-Equal (Select-NewestRelease $releases $now 7).Tag 'v1.2.0' 'the newest release'
+}
+
+Test-Case 'a pin behind the newest release is Behind' {
     $pin = [pscustomobject]@{ Name = 'uv'; Pinned = '0.13.9'; Source = 'build/Install-Tools.ps1' }
     $newest = [pscustomobject]@{ Tag = '0.14.0'; Version = [version]'0.14.0' }
     Assert-Equal (Compare-ToolPin $pin $newest).State 'Behind' 'the state'
+}
+
+Test-Case 'a pin without a leading v is Current at the same release tagged with one' {
     $pin = [pscustomobject]@{ Name = 'OpenTofu'; Pinned = '1.13.10'; Source = '.opentofu-version' }
     $newest = [pscustomobject]@{ Tag = 'v1.13.10'; Version = [version]'1.13.10' }
     Assert-Equal (Compare-ToolPin $pin $newest).State 'Current' 'the state'
@@ -126,6 +145,17 @@ Test-Case 'a release list gh api reads is not read again without a token' {
     $releases = @(Get-GitHubRelease 'opentofu/opentofu')
     Assert-Equal $releases.Count 1 'the number of releases'
     Assert-Equal $releases[0].tag_name 'v1.13.10' 'the tag'
+}
+
+Test-Case 'release dates read from JSON keep their time to the second' {
+    function gh {
+        $global:LASTEXITCODE = 0
+        '[{"tag_name":"v1.3.0","published_at":"2026-12-23T00:00:01Z","prerelease":false,"draft":false},{"tag_name":"v1.2.0","published_at":"2026-12-23T00:00:00Z","prerelease":false,"draft":false}]'
+    }
+    function Invoke-WebRequest { throw 'the list was read again without a token' }
+    $releases = @(Get-GitHubRelease 'opentofu/opentofu')
+    Assert-Equal $releases.Count 2 'the number of releases'
+    Assert-Equal (Select-NewestRelease $releases $now 7).Tag 'v1.2.0' 'the newest release'
 }
 
 Test-Case 'a release list neither read reaches names both failures' {
