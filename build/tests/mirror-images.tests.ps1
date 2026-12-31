@@ -173,6 +173,36 @@ Test-Case 'the list holds the Flux Operator flux-bootstrap installs' {
     Assert-Equal (($operator | ForEach-Object Tag) -join ',') "v$($match.Groups[1].Value)" "the operator's tags in the list"
 }
 
+Test-Case 'every image a Kubernetes component names comes from the list' {
+    $images = @(Read-MirrorImage $listPath)
+    $references = foreach ($file in Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'kubernetes/components') -Recurse -File -Filter '*.yaml') {
+        $text = Get-Content -Raw -LiteralPath $file.FullName
+        foreach ($match in [regex]::Matches($text, '(?m)^[ ]*(?:-[ ]+)?image:[ ]*(?<reference>[^\s#]+)')) {
+            [pscustomobject]@{ File = $file.Name; Reference = $match.Groups['reference'].Value }
+        }
+
+        foreach ($match in [regex]::Matches($text, '(?m)^(?<indent>[ ]*)repository:[ ]*(?<repository>\S+)[ ]*\n\k<indent>tag:[ ]*(?<tag>\S+)')) {
+            [pscustomobject]@{ File = $file.Name; Reference = "$($match.Groups['repository'].Value):$($match.Groups['tag'].Value)" }
+        }
+    }
+
+    if (@($references).Count -lt 4) {
+        throw "the components name $(@($references).Count) images, fewer than external-secrets' four"
+    }
+
+    foreach ($reference in $references) {
+        $match = [regex]::Match($reference.Reference, '^(?<target>ghcr\.io/ncodegroup/mirror/[^:@]+):(?<tag>[^:@]+)@(?<digest>sha256:[0-9a-f]{64})\z')
+        if (-not $match.Success) {
+            throw "$($reference.File) names $($reference.Reference), not a mirror image as <target>:<tag>@<digest>"
+        }
+
+        $listed = @($images | Where-Object { $_.Target -ceq $match.Groups['target'].Value -and $_.Tag -ceq $match.Groups['tag'].Value -and $_.Digest -ceq $match.Groups['digest'].Value })
+        if ($listed.Count -ne 1) {
+            throw "$($reference.File) names $($reference.Reference), which the mirror list doesn't hold"
+        }
+    }
+}
+
 if ($failures -ne 0) {
     Write-Host "mirror-images: $failures test(s) FAILED"
     exit 1
