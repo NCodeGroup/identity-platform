@@ -203,6 +203,55 @@ Test-Case 'every image a Kubernetes component names comes from the list' {
     }
 }
 
+Test-Case 'a signer issuer that is not https is refused' {
+    $entry = New-Entry
+    $entry.signer.issuer = 'http://token.actions.githubusercontent.com'
+    Assert-Refused @($entry) 'not an https:// URL'
+}
+
+Test-Case 'a signer identity that is not a regular expression is refused' {
+    $entry = New-Entry
+    $entry.signer.identity = '^https://github\.com/(example/.+$'
+    Assert-Refused @($entry) "isn't a regular expression"
+}
+
+Test-Case 'an empty accepted list is refused' {
+    $entry = New-Entry
+    $entry.accepted = [ordered]@{ reason = 'reviewed'; vulnerabilities = @() }
+    Assert-Refused @($entry) 'lists no vulnerability'
+}
+
+Test-Case 'an accepted vulnerability named twice is refused' {
+    $entry = New-Entry
+    $entry.accepted = [ordered]@{ reason = 'reviewed'; vulnerabilities = @('CVE-2026-1', 'CVE-2026-1') }
+    Assert-Refused @($entry) 'names a vulnerability more than once'
+}
+
+Test-Case 'a list that is not JSON is refused' {
+    $notJson = Join-Path ([IO.Path]::GetTempPath()) "mirror-images-$([guid]::NewGuid().ToString('N')).json"
+    $message = ''
+    try {
+        Set-Content -LiteralPath $notJson -Value '{ "images": ['
+        try {
+            Read-MirrorImage $notJson | Out-Null
+        }
+        catch {
+            $message = $_.Exception.Message
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $notJson -Force -ErrorAction SilentlyContinue
+    }
+
+    if (-not $message.Contains("can't be read as JSON")) {
+        throw "the list was not refused as JSON it can't read; the error is '$message'"
+    }
+}
+
+Test-Case 'a list with no image is refused' {
+    Assert-Refused @() 'lists no image'
+}
+
 if ($failures -ne 0) {
     Write-Host "mirror-images: $failures test(s) FAILED"
     exit 1
