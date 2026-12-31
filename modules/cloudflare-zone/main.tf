@@ -25,9 +25,15 @@ resource "cloudflare_zone_dnssec" "this" {
 }
 
 locals {
+  # The certificate authorities Universal SSL uses, which Cloudflare otherwise adds as hidden CAA records
+  # (https://developers.cloudflare.com/ssl/edge-certificates/caa-records/).
+  universal_ssl_issuers = ["letsencrypt.org", "pki.goog", "ssl.com", "sectigo.com"]
+  universal_ssl         = var.redirect_url != null
+  issuers               = distinct(concat(var.caa_issuers, local.universal_ssl ? local.universal_ssl_issuers : []))
+
   caa_records = concat(
-    [for ca in var.caa_issuers : { tag = "issue", value = ca }],
-    [for ca in var.caa_issuers : { tag = "issuewild", value = ca }],
+    [for ca in local.issuers : { tag = "issue", value = ca }],
+    [for ca in local.issuers : { tag = "issuewild", value = ca }],
     var.caa_iodef == null ? [] : [{ tag = "iodef", value = var.caa_iodef }],
   )
 
@@ -41,10 +47,11 @@ locals {
   ]))
 }
 
-# Universal SSL publishes hidden CAA records for Cloudflare's own CAs, which would make the CAA records below incomplete.
+# Universal SSL publishes hidden CAA records for Cloudflare's own CAs, which would make the CAA records below incomplete,
+# so only a redirecting zone, whose CAA records list those CAs, turns it on for its edge certificate.
 resource "cloudflare_universal_ssl_setting" "this" {
   zone_id = cloudflare_zone.this.id
-  enabled = false
+  enabled = local.universal_ssl
 }
 
 resource "cloudflare_dns_record" "caa" {
@@ -72,4 +79,67 @@ resource "cloudflare_dns_record" "dmarc" {
   ttl     = 3600
   content = "\"${local.dmarc_value}\""
   comment = var.record_comment
+}
+
+resource "cloudflare_dns_record" "null_mx" {
+  count = var.receives_mail ? 0 : 1
+
+  zone_id  = cloudflare_zone.this.id
+  name     = var.name
+  type     = "MX"
+  ttl      = 3600
+  content  = "."
+  priority = 0
+  comment  = var.record_comment
+}
+
+resource "cloudflare_dns_record" "spf" {
+  count = var.receives_mail ? 0 : 1
+
+  zone_id = cloudflare_zone.this.id
+  name    = var.name
+  type    = "TXT"
+  ttl     = 3600
+  content = "\"v=spf1 -all\""
+  comment = var.record_comment
+}
+
+# A redirect needs proxied records for Cloudflare to answer on; the address is a documentation one no request reaches.
+resource "cloudflare_dns_record" "redirect" {
+  for_each = local.universal_ssl ? toset([var.name, "www.${var.name}"]) : toset([])
+
+  zone_id = cloudflare_zone.this.id
+  name    = each.key
+  type    = "A"
+  ttl     = 1
+  content = "192.0.2.1"
+  proxied = true
+  comment = var.record_comment
+}
+
+resource "cloudflare_ruleset" "redirect" {
+  count = local.universal_ssl ? 1 : 0
+
+  zone_id = cloudflare_zone.this.id
+  name    = "redirect"
+  kind    = "zone"
+  phase   = "http_request_dynamic_redirect"
+
+  rules = [{
+    description = "Redirect the apex and www to ${var.redirect_url}"
+    expression  = "(http.host in {\"${var.name}\" \"www.${var.name}\"})"
+    action      = "redirect"
+    enabled     = true
+
+    action_parameters = {
+      from_value = {
+        status_code           = 301
+        preserve_query_string = true
+
+        target_url = {
+          expression = "concat(\"${var.redirect_url}\", http.request.uri.path)"
+        }
+      }
+    }
+  }]
 }
