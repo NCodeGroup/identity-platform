@@ -102,7 +102,7 @@ platform ([SECURITY.md](../SECURITY.md)).
 | State is lost, corrupted or rolled back | Yes | R4: versioning keeps 90 days of history; R6: the bucket can't be destroyed while protected |
 | Backups are deleted or encrypted for ransom | Yes | R6: Object Lock in compliance mode and a write-only writer |
 | A component changes under a live root, or a provider is swapped | Yes | R5: released, immutable tags and provider checksums |
-| An upstream action, provider or tool is compromised | Partly | R5 and R8: every one is pinned, and Dependabot moves a pin only after a seven-day cooldown in a reviewed pull request; a pinned version that was already malicious isn't caught |
+| An upstream action, provider or tool is compromised | Partly | R5 and R8: every one is pinned, and Dependabot, or Renovate for the mirror's images, moves a pin only after a seven-day cooldown in a reviewed pull request; a pinned version that was already malicious isn't caught |
 | The zone is hijacked, a certificate is mis-issued for it, or mail is spoofed from it | Yes | R7 |
 | An apply destroys a stateful resource | Yes | R6's guards make that plan fail, and R5 holds a `production` apply until its reviewer approves the plan |
 | A compromise of the lab reaches production | Yes | R3: the lab's role reaches only the lab's state and secrets |
@@ -144,11 +144,15 @@ platform ([SECURITY.md](../SECURITY.md)).
 - CWE-250, execution with unnecessary privileges: R3 and R8.
 - CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
 - CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, the
-  checksum `validate` verifies before it runs terraform-docs, and the checksums `build/Install-Tools.ps1` verifies
-  before it installs the dev container's tools.
+  checksum `validate` verifies before it runs terraform-docs, the checksums `build/Install-Tools.ps1` verifies
+  before it installs the dev container's tools, the SHA-256 that `mirror-images` pins for Grype's and crane's
+  release archives, and its check of each third-party image's publisher signature, keyless, where the list names
+  the signer.
 - CWE-829, inclusion of functionality from an untrusted control sphere: R5's member rule and immutable tags, and R8.
 - CWE-1395, dependency on a vulnerable third-party component: Dependabot's version and security updates for the
-  actions, the providers and the pre-commit hooks.
+  actions, the providers and the pre-commit hooks, and, for each third-party image a cluster runs, Renovate's
+  updates of `.github/mirror-images.json` and `mirror-images`' Grype scan, which fails on a fixed vulnerability of
+  high severity or above that a review didn't accept.
 
 ## Evidence
 
@@ -193,10 +197,12 @@ platform ([SECURITY.md](../SECURITY.md)).
   a new version (`.github/dependabot.yml`), past the three days
   [ADR-0009](decisions/project-template/0009-new-dependency-versions-wait-a-cooldown.md) asks for. Dependabot proposes
   the updates for the actions, the live roots' providers and the pre-commit hooks, and each live root's
-  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. The pins no
-  Dependabot ecosystem reads, OpenTofu's, terraform-docs', Trivy's and the dev container's own, are checked each week
-  by the `tool-pins` workflow, which reports each one behind an upstream release past the same cooldown in its run's
-  summary, without failing the run.
+  `.terraform.lock.hcl` records its providers' checksums for every platform CI and contributors use. Renovate, which
+  reads a tag and digest in a JSON list where Dependabot can't, proposes the updates of the third-party images that
+  `.github/mirror-images.json` lists, after the same seven days (`.github/renovate.json`). The pins no Dependabot
+  ecosystem reads, OpenTofu's, terraform-docs', Trivy's, the dev container's own and the `mirror-images` workflow's
+  cosign, Grype and crane, are checked each week by the `tool-pins` workflow, which reports each one behind an
+  upstream release past the same cooldown in its run's summary, without failing the run.
 - **Response:** [SECURITY.md](../SECURITY.md) defines private reporting, coordinated disclosure and credit.
 
 ## Security Reviews
