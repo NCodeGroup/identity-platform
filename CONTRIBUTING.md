@@ -70,7 +70,7 @@ request's title follows the same rule, as the
 [pull-request protocol](.github/instructions/identity-platform.instructions.md#pull-requests) says, and it becomes the
 squash commit's subject. `.githooks/commit-msg` checks the rule where `core.hooksPath` is `.githooks`; this repository
 leaves `core.hooksPath` unset for pre-commit, so the hook doesn't run here and review checks the first line instead
-([the decision](docs/decisions/project-template/0978-commit-subjects-and-pull-request-titles-follow-conventional-commits.md)).
+([the decision that commit subjects and pull request titles follow Conventional Commits](docs/decisions/project-template/0978-commit-subjects-and-pull-request-titles-follow-conventional-commits.md)).
 
 ## Commit Attribution
 
