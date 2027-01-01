@@ -37,7 +37,8 @@ the repository is public on purpose, so the platform's security must not depend 
   client-side with AES-GCM and `enforced = true`, so OpenTofu never writes either unencrypted: the CI roots with a key
   from that KMS key, so reading their state needs both S3 access and `kms:Decrypt`, and `live/bootstrap`, which creates
   the key, with the owner's passphrase of at least 32 characters. The plan `deploy` hands from its plan job to its apply
-  job is that encrypted file, kept for one day.
+  job is that encrypted file, kept for one day. A run's public log and summary name the resources a plan changes and
+  the action, never a value.
 - **R5.** A change reaches live infrastructure only from reviewed code on `main`. `deploy` applies only the plan it
   made for `main`, after a push or a run started by hand, in a job bound to the root's GitHub environment, which only
   `main` can deploy to; the `production` environment waits for its required reviewer, and no administrator can bypass
@@ -95,7 +96,7 @@ platform ([SECURITY.md](../SECURITY.md)).
 
 | Threat | In scope | Countered by |
 | --- | --- | --- |
-| A credential, state, plan or backup is committed or published | Yes | R1, and R4: the plan file leaves its job only encrypted, and the summary a plan job shows redacts every `sensitive` value |
+| A credential, state, plan or backup is committed or published | Yes | R1, and R4: the plan file leaves its job only encrypted, and a run's public log and summary name the resources it changes and never a value |
 | A fork's pull request runs with cloud credentials | Yes | R8: no OIDC token for a fork, and a maintainer approves an outside contributor's runs first; R2: each role trusts exact subjects of this repository alone |
 | A leaked CI credential is reused later | Yes | R2: sessions last one hour; R3: Cloudflare tokens expire and rotate |
 | A workflow or action outside the protected environments is compromised | Yes | R3 bounds it to the read-only plan role, as ADR-1132 accepts, except `mirror-images`' `copy` job on `main`, whose `packages: write` and `id-token: write` let it push to the mirror and sign an image the admission policy admits; R8 pins every action by commit SHA, and that job checks crane's archive against a pinned SHA-256; see [Security Reviews](#security-reviews) |
@@ -141,8 +142,8 @@ platform ([SECURITY.md](../SECURITY.md)).
 - CWE-312, cleartext storage of sensitive information: R4.
 - CWE-319, cleartext transmission of sensitive information: R4's TLS-only bucket policy, which the backup bucket has
   too.
-- CWE-532, insertion of sensitive information into a log file: R1's `sensitive` values, which a rendered plan
-  redacts, and R2's masking of every value a job reads.
+- CWE-532, insertion of sensitive information into a log file: R4's public run output, which names the resources a plan
+  changes and never a value, R1's `sensitive` values, and R2's masking of every value a job reads.
 - CWE-250, execution with unnecessary privileges: R3 and R8.
 - CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
 - CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, the
