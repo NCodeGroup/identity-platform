@@ -1,8 +1,9 @@
-aws_account_id                 = "276115452055"
+aws_account_id                 = "476352607311"
+aws_account_name               = "ncode-identity"
 aws_region                     = "us-west-2"
-name_prefix                    = "nidentity-platform"
+name_prefix                    = "ncodeid-platform"
 domain                         = "nidentity.io"
-cloudflare_account_id          = "65ff5e83ff7a063cde090a3079d487ec"
+cloudflare_account_id          = "5f50e2c12912c7bca3dcd9c493f66ce2"
 github_owner                   = "NCodeGroup"
 github_repository              = "identity-platform"
 github_reviewers               = ["polewskm"]

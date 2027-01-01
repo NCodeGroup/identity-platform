@@ -32,9 +32,9 @@ owner, with the bootstrap's secrets key:
 ```powershell
 $email = Read-Host -MaskInput 'Forwarding mailbox'
 foreach ($scope in 'plan', 'global') {
-  aws ssm put-parameter --profile nidentity-platform-admin --region us-west-2 `
+  aws ssm put-parameter --profile ncode-identity-admin --region us-west-2 `
     --name "/identity-platform/$scope/email-destination" --type SecureString `
-    --key-id alias/nidentity-platform-secrets --value $email
+    --key-id alias/ncodeid-platform-secrets --value $email
 }
 ```
 
@@ -47,7 +47,7 @@ mailbox, then re-run the `deploy` run (**Re-run all jobs**, so it plans again) a
 Plans need the owner's AWS session (for the state and its KMS key) and a Cloudflare token:
 
 ```powershell
-$env:AWS_PROFILE = 'nidentity-platform-admin'; aws sso login
+$env:AWS_PROFILE = 'ncode-identity-admin'; aws sso login
 $env:CLOUDFLARE_API_TOKEN = aws ssm get-parameter --name /identity-platform/plan/cloudflare-api-token --with-decryption --query Parameter.Value --output text
 $env:TF_VAR_email_destination = aws ssm get-parameter --name /identity-platform/plan/email-destination --with-decryption --query Parameter.Value --output text
 tofu init

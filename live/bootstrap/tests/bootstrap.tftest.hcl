@@ -105,6 +105,29 @@ run "cloudflare_plan_token_is_read_only" {
   }
 }
 
+run "default_branch_checks_come_from_github_actions" {
+  command = plan
+
+  assert {
+    condition     = contains(local.required_status_checks, "validate") && contains(local.required_status_checks, "Configuration scan")
+    error_message = "A pull request must pass validate and the configuration scan."
+  }
+}
+
+run "resources_name_their_account_and_prefix" {
+  command = plan
+
+  assert {
+    condition     = module.tags.map.account == "ncode-identity"
+    error_message = "The account tag must be the AWS account's name, not the resources' prefix."
+  }
+
+  assert {
+    condition     = aws_budgets_budget.monthly.name == "ncodeid-platform-monthly"
+    error_message = "A resource's name must start with the resources' prefix."
+  }
+}
+
 run "only_production_requires_review" {
   command = plan
 

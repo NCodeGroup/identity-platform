@@ -80,7 +80,7 @@ data "aws_iam_policy_document" "ci" {
 }
 
 module "github_oidc" {
-  source = "git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-github-oidc?ref=v0.3.1"
+  source = "git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-github-oidc?ref=v0.4.0"
 
   repository = {
     owner    = var.github_owner
