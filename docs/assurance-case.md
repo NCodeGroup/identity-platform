@@ -37,7 +37,8 @@ the repository is public on purpose, so the platform's security must not depend 
   client-side with AES-GCM and `enforced = true`, so OpenTofu never writes either unencrypted: the CI roots with a key
   from that KMS key, so reading their state needs both S3 access and `kms:Decrypt`, and `live/bootstrap`, which creates
   the key, with the owner's passphrase of at least 32 characters. The plan `deploy` hands from its plan job to its apply
-  job is that encrypted file, kept for one day.
+  job is that encrypted file, kept for one day. A run's public log and summary name the resources a plan changes and
+  the action, never a value.
 - **R5.** A change reaches live infrastructure only from reviewed code on `main`. `deploy` applies only the plan it
   made for `main`, after a push or a run started by hand, in a job bound to the root's GitHub environment, which only
   `main` can deploy to; the `production` environment waits for its required reviewer, and no administrator can bypass
@@ -141,8 +142,8 @@ platform ([SECURITY.md](../SECURITY.md)).
 - CWE-312, cleartext storage of sensitive information: R4.
 - CWE-319, cleartext transmission of sensitive information: R4's TLS-only bucket policy, which the backup bucket has
   too.
-- CWE-532, insertion of sensitive information into a log file: R1's `sensitive` values, which a rendered plan
-  redacts, and R2's masking of every value a job reads.
+- CWE-532, insertion of sensitive information into a log file: R4's public run output, which names the resources a plan
+  changes and never a value, R1's `sensitive` values, and R2's masking of every value a job reads.
 - CWE-250, execution with unnecessary privileges: R3 and R8.
 - CWE-284, improper access control: R5's environments, branch rules and reviewer, and R6's Object Lock.
 - CWE-494, download of code without an integrity check: R5's provider checksums, R8's SHA-pinned actions, the
