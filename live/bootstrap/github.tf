@@ -109,7 +109,8 @@ module "repository" {
   homepage_url = "https://${var.domain}"
   topics       = ["infrastructure-as-code", "opentofu", "kubernetes", "flux", "gitops", "oidc"]
 
-  allowed_actions_patterns = ["opentofu/setup-opentofu@*"]
+  # NCode Review's action runs pnpm/action-setup, which no workflow here names.
+  allowed_actions_patterns = ["opentofu/setup-opentofu@*", "pnpm/action-setup@*"]
   allow_auto_merge         = true
 
   required_approvals         = 1
