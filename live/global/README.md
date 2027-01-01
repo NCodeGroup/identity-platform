@@ -11,10 +11,22 @@ domain and will gain the DNS records that point at each environment's entry poin
 
 ## How it is deployed
 
-The [`deploy`](../../.github/workflows/deploy.yml) workflow plans this root on every pull request that touches `live/`
-and shows the plan in the run's summary. After a merge to `main` it plans again and, if there are changes, applies
+The [`deploy`](../../.github/workflows/deploy.yml) workflow plans this root on every pull request that touches `live/`.
+The run is public, so its summary lists only the address of each resource the plan would change and the action, with
+`DELETE` and `REPLACE` in capitals. After a merge to `main` it plans again and, if there are changes, applies
 exactly that plan from the **`production`** environment, which waits for a reviewer's approval. A daily scheduled plan
 fails if the real world has drifted from `main`.
+
+**Read the whole plan before you approve it.** A run whose plan has changes keeps it for one day as the encrypted
+artifact `tfplan-global`. In this folder, at the run's commit:
+
+```powershell
+$env:AWS_PROFILE = 'ncode-identity-admin'; aws sso login
+tofu init
+gh run download <run ID> --name tfplan-global --dir .
+tofu show tfplan
+Remove-Item tfplan
+```
 
 | Step  | IAM role                         | Cloudflare token (from SSM)                 |
 | ----- | -------------------------------- | ------------------------------------------- |
