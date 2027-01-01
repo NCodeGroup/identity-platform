@@ -105,7 +105,7 @@ run "cloudflare_plan_token_is_read_only" {
   }
 }
 
-run "default_branch_checks_come_from_github_actions" {
+run "default_branch_requires_validate_and_the_scan" {
   command = plan
 
   assert {

@@ -110,8 +110,14 @@ guard keep safe.
 
 5. **Revoke** the Cloudflare bootstrap token and the GitHub token, and close the shell.
 
-The repository rulesets now require a pull request with passing `validate` and `Configuration scan` checks for every
-change to `main`.
+The repository's rulesets require a pull request for every change to `main`, with one approval of its last push, CodeQL's
+results and the six checks `github.tf` lists, which only GitHub Actions can report, and merge it through the merge
+queue.
+
+When the domain's zone is still active in another Cloudflare account, leave that zone in place until the new one is
+active: follow section 3 of the
+[landing zone's runbook](https://github.com/NCodeGroup/landing-zone/blob/main/docs/runbook.md), which says in what order
+the DS record, the records, the mail and the name servers move.
 
 ## Later runs
 

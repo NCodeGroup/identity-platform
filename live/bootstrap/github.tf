@@ -3,7 +3,8 @@
 locals {
   adopted_repository = var.adopt_existing_repository ? toset([var.github_repository]) : toset([])
 
-  # GitHub's ID of each environment's branch policy, which only its API shows, as it does the rulesets' IDs below.
+  # GitHub's ID of each environment's branch policy, which only its API shows, as it does the rulesets' IDs below. They matter only
+  # to a new state.
   adopted_policies = var.adopt_existing_repository ? { lab = 63518673, production = 63518674 } : {}
 
   adopted_variables = var.adopt_existing_repository ? toset([
@@ -108,7 +109,7 @@ module "repository" {
   homepage_url = "https://${var.domain}"
   topics       = ["infrastructure-as-code", "opentofu", "kubernetes", "flux", "gitops", "oidc"]
 
-  allowed_actions_patterns = ["opentofu/setup-opentofu@*", "pnpm/action-setup@*"]
+  allowed_actions_patterns = ["opentofu/setup-opentofu@*"]
   allow_auto_merge         = true
 
   required_approvals         = 1

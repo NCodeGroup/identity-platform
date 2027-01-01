@@ -69,13 +69,11 @@ the repository is public on purpose, so the platform's security must not depend 
   Dependabot's pull request; and an outside contributor's pull request runs no workflow until a maintainer approves
   it.
 
-Users must not rely on what these requirements don't say. As of 2026-11-29, `main`'s `default-branch` ruleset requires
-the `validate` and `build-and-test` checks and CodeQL's code-scanning rule, but no approving review, so with one
-maintainer a change merges on that maintainer's judgment and NCode Review's, not a second person's review; the
-`production` environment's one required reviewer is that maintainer, who may approve their own deployment; and the
-`lab` environment has no reviewer. `live/bootstrap` declares the `validate` and `Configuration scan` checks and no
-code-scanning rule, so its next apply would drop `build-and-test` and the code-scanning rule until
-[NCodeGroup/Identity#968](https://github.com/NCodeGroup/Identity/issues/968) lands. `deploy`'s plan is no required
+Users must not rely on what these requirements don't say. `main`'s `default-branch` ruleset, which `live/bootstrap`
+declares, requires one approval of the last push, six checks and CodeQL's code-scanning rule, but NCode Review's approver
+can give that approval, so with one maintainer a change merges on that maintainer's judgment and NCode Review's, not a
+second person's review; the `production` environment's one required reviewer is that maintainer, who may approve their
+own deployment; and the `lab` environment has no reviewer. `deploy`'s plan is no required
 check: it plans only a pull request that changes `live/` or its workflows, and a fork's or Dependabot's pull request
 gets no cloud credentials to plan with, so the plan a reviewer reads is advisory, and the daily drift run and the
 `production` approval guard what is applied.
@@ -193,9 +191,9 @@ platform ([SECURITY.md](../SECURITY.md)).
   resolved, and the ruleset refuses force pushes and deletion
   ([ADR-0005](decisions/project-template/0005-the-default-branch-accepts-changes-only-through-pull-requests.md),
   [ADR-0014](decisions/project-template/0014-every-pull-request-discussion-is-remediated-and-replied-to-before-it-merges.md)).
-  NCode Review reviews each pull request and approves a clean one. As of 2026-11-29 the `default-branch` ruleset
-  requires the `validate` and `build-and-test` checks on a branch that is up to date with `main`, a linear history
-  of squash merges and no approving review, and has no bypass actor.
+  NCode Review reviews each pull request and approves a clean one. The `default-branch` ruleset requires one approval of
+  the last push, six checks that only GitHub Actions can report, CodeQL's results and a linear history of squash merges
+  through the merge queue, and has no bypass actor.
 - **Dependencies:** pinned, and moved by reviewed updates
   ([ADR-0008](decisions/project-template/0008-external-inputs-are-pinned-and-kept-current.md)) that wait seven days for
   a new version (`.github/dependabot.yml`), past the three days
