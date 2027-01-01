@@ -1,10 +1,13 @@
 module "zone" {
-  source = "git::https://github.com/NCodeGroup/identity-platform.git//modules/cloudflare-zone?ref=v0.3.1"
+  source = "git::https://github.com/NCodeGroup/identity-platform.git//modules/cloudflare-zone?ref=v0.4.0"
 
   account_id     = var.cloudflare_account_id
   name           = var.domain
   caa_iodef      = "mailto:security@${var.domain}"
   record_comment = module.tags.comment
+
+  # Email Routing, in live/global, manages the MX and SPF records.
+  receives_mail = true
 }
 
 locals {

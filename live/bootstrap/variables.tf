@@ -13,8 +13,13 @@ variable "aws_region" {
   type        = string
 }
 
+variable "aws_account_name" {
+  description = "Name of the platform's AWS account, used in tags."
+  type        = string
+}
+
 variable "name_prefix" {
-  description = "Prefix for AWS resource names; also the AWS account name used in tags."
+  description = "Prefix for AWS resource names."
   type        = string
 }
 
@@ -39,7 +44,7 @@ variable "github_repository" {
 }
 
 variable "adopt_existing_repository" {
-  description = "Import the hand-created repository on the first apply. `tofu test` sets it to false because mocked providers can't import."
+  description = "Import the existing repository and its settings into a new state. `tofu test` sets it to false because mocked providers can't import."
   type        = bool
   default     = true
 }

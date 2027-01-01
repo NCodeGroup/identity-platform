@@ -56,7 +56,7 @@ Decisions behind it:
 Set the credentials for **this shell only** — never in a file:
 
 ```powershell
-$env:AWS_PROFILE = 'nidentity-platform-admin'; aws sso login
+$env:AWS_PROFILE = 'ncode-identity-admin'; aws sso login
 $env:CLOUDFLARE_API_TOKEN = Read-Host -MaskInput 'Cloudflare bootstrap token'
 $env:GITHUB_TOKEN = Read-Host -MaskInput 'GitHub fine-grained token'
 $env:TF_VAR_state_passphrase = Read-Host -MaskInput 'State passphrase'
@@ -78,7 +78,8 @@ guard keep safe.
    ```
 
 2. **Create everything** — from a saved plan, so what you apply is exactly what you reviewed. Expect only additions
-   plus one import (the repository), and nothing changed or destroyed:
+   plus the imports of the repository and its settings, and nothing destroyed. The repository's variables and its
+   ruleset may change; no rule may be removed:
 
    ```powershell
    tofu init
@@ -86,7 +87,7 @@ guard keep safe.
    tofu apply bootstrap.tfplan
    ```
 
-   The first apply imports the repository you created by hand (runbook section
+   The first apply imports the repository, its rulesets, environments and variables, which exist already (runbook section
    [2. GitHub](https://github.com/NCodeGroup/Identity/blob/main/docs/platform-bootstrap.md#2-github-organization-and-repository))
    instead of creating it. If DNSSEC fails because the zone is still `pending`, carry on: delegate the domain to the
    name servers shown in the Cloudflare dashboard (runbook section
@@ -109,8 +110,14 @@ guard keep safe.
 
 5. **Revoke** the Cloudflare bootstrap token and the GitHub token, and close the shell.
 
-The repository rulesets now require a pull request with passing `validate` and `Configuration scan` checks for every
-change to `main`.
+The repository's rulesets require a pull request for every change to `main`, with one approval of its last push, CodeQL's
+results and the six checks `github.tf` lists, which only GitHub Actions can report, and merge it through the merge
+queue.
+
+When the domain's zone is still active in another Cloudflare account, leave that zone in place until the new one is
+active: follow section 3 of the
+[landing zone's runbook](https://github.com/NCodeGroup/landing-zone/blob/main/docs/runbook.md), which says in what order
+the DS record, the records, the mail and the name servers move.
 
 ## Later runs
 
@@ -175,13 +182,13 @@ see [Releasing](../../README.md#releasing).
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
-| backup\_bucket | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-backup-bucket | v0.3.1 |
-| github\_oidc | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-github-oidc | v0.3.1 |
-| repository | git::https://github.com/NCodeGroup/identity-platform.git//modules/github-repository | v0.3.1 |
-| secrets\_key | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-kms-key | v0.3.1 |
-| state\_backend | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-state-backend | v0.3.1 |
-| tags | git::https://github.com/NCodeGroup/identity-platform.git//modules/tags | v0.3.1 |
-| zone | git::https://github.com/NCodeGroup/identity-platform.git//modules/cloudflare-zone | v0.3.1 |
+| backup\_bucket | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-backup-bucket | v0.4.0 |
+| github\_oidc | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-github-oidc | v0.4.0 |
+| repository | git::https://github.com/NCodeGroup/identity-platform.git//modules/github-repository | v0.4.0 |
+| secrets\_key | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-kms-key | v0.4.0 |
+| state\_backend | git::https://github.com/NCodeGroup/identity-platform.git//modules/aws-state-backend | v0.4.0 |
+| tags | git::https://github.com/NCodeGroup/identity-platform.git//modules/tags | v0.4.0 |
+| zone | git::https://github.com/NCodeGroup/identity-platform.git//modules/cloudflare-zone | v0.4.0 |
 
 ## Resources
 
@@ -201,6 +208,7 @@ see [Releasing](../../README.md#releasing).
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | aws\_account\_id | ID of the platform's dedicated AWS member account. Guards against applying to any other account. | `string` | n/a | yes |
+| aws\_account\_name | Name of the platform's AWS account, used in tags. | `string` | n/a | yes |
 | aws\_region | Home region of the platform's AWS account (state, backups, secrets). | `string` | n/a | yes |
 | cloudflare\_account\_id | Cloudflare account that hosts the zone. | `string` | n/a | yes |
 | domain | Apex domain of the platform. | `string` | n/a | yes |
@@ -208,10 +216,10 @@ see [Releasing](../../README.md#releasing).
 | github\_repository | Name of the public infrastructure repository. | `string` | n/a | yes |
 | github\_reviewers | GitHub logins that approve production deployments. | `list(string)` | n/a | yes |
 | monthly\_budget\_usd | Monthly AWS cost budget; alerts at 80% forecast and 100% actual. | `number` | n/a | yes |
-| name\_prefix | Prefix for AWS resource names; also the AWS account name used in tags. | `string` | n/a | yes |
+| name\_prefix | Prefix for AWS resource names. | `string` | n/a | yes |
 | owner\_email | Role mailbox that owns every resource and receives budget alerts. | `string` | n/a | yes |
 | state\_passphrase | Passphrase that encrypts this root's state and plans. Held by the owner (password manager); never stored in the repository or CI. | `string` | n/a | yes |
-| adopt\_existing\_repository | Import the hand-created repository on the first apply. `tofu test` sets it to false because mocked providers can't import. | `bool` | `true` | no |
+| adopt\_existing\_repository | Import the existing repository and its settings into a new state. `tofu test` sets it to false because mocked providers can't import. | `bool` | `true` | no |
 | cloudflare\_token\_rotation\_days | Days between rotations of the CI Cloudflare tokens. Rotation happens on the next bootstrap apply after this period; tokens expire 30 days later. | `number` | `90` | no |
 
 ## Outputs
